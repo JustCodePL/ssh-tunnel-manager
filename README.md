@@ -155,7 +155,7 @@ The app uses public-key authentication. It tries, in order: the key in the *Key 
 
 - Local port forwarding only: no SOCKS (`-D`) and no remote forwards (`-R`) yet.
 - Password and keyboard-interactive logins are not supported.
-- A Mac's built-in SSH server (seen with macOS 27) crashes on a forward to a host name and drops the whole SSH connection; forwards to IP addresses work. The app reports that the server closed the connection while opening the forward. Use the target's IP address, or turn on *resolve forward host names on this computer* in the host's Forwards settings.
+- A Mac's built-in SSH server (seen with macOS 27.0.1) crashes on a forward to a host name and drops the whole SSH connection; forwards to IP addresses work. The app reports that the server closed the connection while opening the forward. Use the target's IP address, or turn on *resolve forward host names on this computer* in the host's Forwards settings.
 - Host stats: CPU and RAM are read from Linux and macOS servers, the process monitor only from Linux servers. Other systems show no stats.
 - `IdentityAgent` from `~/.ssh/config` is not read yet; the agent is found through `SSH_AUTH_SOCK` or the platform default.
 - Remote desktops without SSH: RDP signs in with NTLM, for local and domain accounts. Microsoft Entra ID sign-in, Kerberos without a domain controller, smart cards and RD Gateway are not supported, and the viewer has not yet been tested against Windows.
