@@ -12,7 +12,7 @@ Built with Go + [Wails 3](https://wails.io) + Svelte. Ships as a single binary (
 
 - **System tray first** — connect, disconnect, and copy port addresses without opening a window
 - **Pure-Go SSH** — no dependency on an installed `ssh` binary
-- **Port forwarding** — multiple local→remote mappings per tunnel, with one-click clipboard copy from the tray
+- **Port forwarding** — multiple local→remote mappings per tunnel, with one-click clipboard copy from the tray. Forward host names are resolved by the SSH server, or on this computer when the host's *resolve forward host names on this computer* option is on or its SSH server is this computer (`localhost`, `127.0.0.1` or `::1` on port 22, without ProxyJump or ProxyCommand)
 - **Key authentication** — RSA, ECDSA, Ed25519 key files or a running `ssh-agent`; encrypted keys prompt for a passphrase once and store it in the OS keychain
 - **ProxyCommand / ProxyJump** — full support for bastion hosts
 - **Tool windows** — terminal, files, Docker, processes, disk, logs, remote desktop and screen sharing open in their own windows, which can sit on any screen; how they group into tabs is a setting
@@ -143,6 +143,7 @@ Click **+**, choose **Tunnel** and fill in:
 | Color | Optional hex colour for the tray dot indicator |
 | Auto-connect | Connect this tunnel automatically on app start |
 | Port forwards | One or more `localPort → remoteHost:remotePort` mappings |
+| Resolve forward host names on this computer | Off by default. Turn it on when the SSH server is a Mac and forwards to host names drop the connection: the app resolves the name and opens the forward to the address. Names known only in the network behind the SSH server then stop working |
 | ProxyCommand | e.g. `ssh -W %h:%p bastion` |
 | ProxyJump | e.g. `user@bastion.example.com` |
 
@@ -154,6 +155,7 @@ The app uses public-key authentication. It tries, in order: the key in the *Key 
 
 - Local port forwarding only: no SOCKS (`-D`) and no remote forwards (`-R`) yet.
 - Password and keyboard-interactive logins are not supported.
+- A Mac's built-in SSH server (seen with macOS 27) crashes on a forward to a host name and drops the whole SSH connection; forwards to IP addresses work. The app reports that the server closed the connection while opening the forward. Use the target's IP address, or turn on *resolve forward host names on this computer* in the host's Forwards settings.
 - `IdentityAgent` from `~/.ssh/config` is not read yet; the agent is found through `SSH_AUTH_SOCK` or the platform default.
 - Remote desktops without SSH: RDP signs in with NTLM, for local and domain accounts. Microsoft Entra ID sign-in, Kerberos without a domain controller, smart cards and RD Gateway are not supported, and the viewer has not yet been tested against Windows.
 - Screen sharing: VNC servers that require encryption (VeNCrypt, TLS, RA2) are not supported, and only port 5900 is detected on a host; use a forward typed `vnc` for another port. It has been checked against a test server and the Screen Sharing of macOS 13. macOS sends the full Retina resolution and redraws large parts of the screen for small changes, so on a slow connection the screen still lags behind input.
@@ -189,7 +191,7 @@ Tunnels are stored directly in your **`~/.ssh/config`** file as standard `Host` 
 - Tunnels already in `~/.ssh/config` are loaded automatically on first launch.
 - The file is plain text — you can hand-edit it at any time; the app re-reads it on the next operation.
 
-App-specific metadata (port forwards, groups, colours, auto-connect) is stored as comments inside each `Host` block so it round-trips cleanly without breaking other SSH clients.
+App-specific metadata (port forwards, groups, colours, auto-connect, local resolution of forward host names) is stored as comments inside each `Host` block so it round-trips cleanly without breaking other SSH clients.
 
 Passphrases are **never** written to disk; they go to the OS keychain (Windows Credential Manager / macOS Keychain / Linux Secret Service).
 

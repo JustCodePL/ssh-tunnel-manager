@@ -3,7 +3,7 @@
   import Select from "./Select.svelte";
   import { errorText } from "../lib/runtime";
   import { onDestroy, onMount } from "svelte";
-  import { BindCredential, BindTabSession, CloseRDP, GetCredentialBinding, GetRDPLogin, ListCredentials, OpenRDP, ReadClipboard, SaveRDPLogin, SaveRemoteFile, TrustRDPCertificate, WriteClipboardImage, WriteClipboardText } from "../../bindings/ssh-tunnel-manager/app";
+  import { BindCredential, BindTabSession, CloseRDP, GetCredentialBinding, GetRDPLogin, ListCredentials, OpenRDP, RDPDialError, ReadClipboard, SaveRDPLogin, SaveRemoteFile, TrustRDPCertificate, WriteClipboardImage, WriteClipboardText } from "../../bindings/ssh-tunnel-manager/app";
   import { EventsOn } from "../lib/runtime";
   import { loadIronRdp } from "../lib/ironrdp";
   import { createMacKeyMapper } from "../lib/macKeyMapper.js";
@@ -192,10 +192,24 @@
       message = entraLogin(activeLogin) ? ENTRA_MESSAGE : "The server does not accept the security settings this client offers.";
     } else if (kind === ERROR_RDCLEANPATH) {
       message = `Could not connect to the RDP server of ${targetLabel}.`;
+      void explainUnreachable(attempt);
     } else {
       message = text;
     }
     view = "ended";
+  }
+
+  // The web client only learns that the server was unreachable; the app knows
+  // why, for example that the SSH connection closed while opening the forward.
+  async function explainUnreachable(failed: number) {
+    try {
+      const reason = await RDPDialError(tunnel.id, target as any);
+      if (reason && failed === attempt && view === "ended") {
+        message = `Could not connect to the RDP server of ${targetLabel}: ${reason}`;
+      }
+    } catch (e) {
+      console.warn("reading the RDP connection error failed:", e);
+    }
   }
 
   async function start() {

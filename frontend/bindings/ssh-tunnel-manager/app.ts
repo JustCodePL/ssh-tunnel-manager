@@ -755,6 +755,15 @@ export function PingEvents(token: string): $CancellablePromise<void> {
 }
 
 /**
+ * RDPDialError returns why the last RDP session to a target could not reach
+ * its server, or "" when it did or has not tried yet. The web client reports
+ * only that the server was unreachable, and asks for the reason after it fails.
+ */
+export function RDPDialError(tunnelID: string, target: $models.ForwardTarget): $CancellablePromise<string> {
+    return $Call.ByID(1844114335, tunnelID, target);
+}
+
+/**
  * ReadClipboard returns the system clipboard. Reading a picture starts a helper
  * process, so the frontend asks for it only when the session gets focus.
  */

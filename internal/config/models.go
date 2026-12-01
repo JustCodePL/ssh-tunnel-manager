@@ -105,9 +105,14 @@ type TunnelConfig struct {
 	RDPPort      int           `json:"rdpPort,omitempty"` // 0 means the standard RDP port
 	// PortlessSuffix is the shared end of this tunnel's Portless domains, before
 	// the TLD. Each forward's Domain already includes it.
-	PortlessSuffix  string `json:"portlessSuffix,omitempty"`
-	SourceFile      string `json:"sourceFile,omitempty"`
-	SourceFileLabel string `json:"sourceFileLabel,omitempty"`
+	PortlessSuffix string `json:"portlessSuffix,omitempty"`
+	// ResolveForwardsLocally resolves forward host names on this computer and
+	// opens each forward to the address found, instead of letting the SSH
+	// server resolve the name. A workaround for SSH servers that cannot, such
+	// as macOS sshd, which crashes on a forward to a host name.
+	ResolveForwardsLocally bool   `json:"resolveForwardsLocally,omitempty"`
+	SourceFile             string `json:"sourceFile,omitempty"`
+	SourceFileLabel        string `json:"sourceFileLabel,omitempty"`
 }
 
 // ConfigFileInfo describes an SSH config file that can be edited.

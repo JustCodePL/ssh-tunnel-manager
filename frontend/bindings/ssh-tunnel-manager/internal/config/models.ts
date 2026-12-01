@@ -227,6 +227,14 @@ export class TunnelConfig {
      * the TLD. Each forward's Domain already includes it.
      */
     "portlessSuffix"?: string;
+
+    /**
+     * ResolveForwardsLocally resolves forward host names on this computer and
+     * opens each forward to the address found, instead of letting the SSH
+     * server resolve the name. A workaround for SSH servers that cannot, such
+     * as macOS sshd, which crashes on a forward to a host name.
+     */
+    "resolveForwardsLocally"?: boolean;
     "sourceFile"?: string;
     "sourceFileLabel"?: string;
 

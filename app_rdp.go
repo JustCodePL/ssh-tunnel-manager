@@ -192,9 +192,17 @@ func (a *App) OpenRDP(tunnelID string, target ForwardTarget, login RDPLogin) (*R
 		login = RDPLogin{Username: stored.Username, Domain: stored.Domain, Password: stored.Password}
 	}
 
+	dial := a.dialTarget(tunnelID, address)
+	a.setRDPDialError(key, "")
 	session, err := a.rdpBridge.Open(rdp.Target{
 		Address: address,
-		Dial:    a.dialTarget(tunnelID, address),
+		Dial: func(ctx context.Context) (net.Conn, error) {
+			conn, err := dial(ctx)
+			if err != nil {
+				a.setRDPDialError(key, err.Error())
+			}
+			return conn, err
+		},
 		CheckCertificate: func(fingerprint string) error {
 			return a.checkRDPCertificate(key, fingerprint)
 		},
@@ -212,6 +220,33 @@ func (a *App) OpenRDP(tunnelID string, target ForwardTarget, login RDPLogin) (*R
 		Domain:       login.Domain,
 		Password:     login.Password,
 	}, nil
+}
+
+// RDPDialError returns why the last RDP session to a target could not reach
+// its server, or "" when it did or has not tried yet. The web client reports
+// only that the server was unreachable, and asks for the reason after it fails.
+func (a *App) RDPDialError(tunnelID string, target ForwardTarget) (string, error) {
+	key, _, err := a.resolveRDPTarget(tunnelID, target)
+	if err != nil {
+		return "", err
+	}
+	a.rdpDialErrorsMu.Lock()
+	defer a.rdpDialErrorsMu.Unlock()
+	return a.rdpDialErrors[key], nil
+}
+
+// setRDPDialError records why a target could not be reached; "" clears it.
+func (a *App) setRDPDialError(key, message string) {
+	a.rdpDialErrorsMu.Lock()
+	defer a.rdpDialErrorsMu.Unlock()
+	if message == "" {
+		delete(a.rdpDialErrors, key)
+		return
+	}
+	if a.rdpDialErrors == nil {
+		a.rdpDialErrors = make(map[string]string)
+	}
+	a.rdpDialErrors[key] = message
 }
 
 // CloseRDP ends a bridge session.

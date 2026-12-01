@@ -573,6 +573,38 @@ func TestRDPPortPersists(t *testing.T) {
 	}
 }
 
+func TestResolveForwardsLocallyPersists(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	store, err := NewStoreWithPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tunnel := TunnelConfig{ID: "mac", Name: "mac", Host: "mac.example", Port: 22, ResolveForwardsLocally: true}
+	if err := store.AddTunnel(tunnel); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := NewStoreWithPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := reloaded.GetTunnel("mac")
+	if !ok || !got.ResolveForwardsLocally {
+		t.Fatalf("after reload: %+v ok=%v", got, ok)
+	}
+
+	got.ResolveForwardsLocally = false
+	if err := reloaded.UpdateTunnel(got); err != nil {
+		t.Fatal(err)
+	}
+	cleared, err := NewStoreWithPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := cleared.GetTunnel("mac"); got.ResolveForwardsLocally {
+		t.Fatalf("after clearing: %+v", got)
+	}
+}
+
 func TestEffectiveProtocol(t *testing.T) {
 	cases := []struct {
 		pf   PortForward

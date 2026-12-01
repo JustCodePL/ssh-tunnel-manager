@@ -92,6 +92,11 @@ type Tunnel struct {
 
 	mu     sync.Mutex
 	client *ssh.Client
+	// closedOnce and lookupOnce log a connection closed while opening a
+	// forward, and a failed local name lookup, once: every waiting local
+	// connection fails the same way.
+	closedOnce sync.Once
+	lookupOnce sync.Once
 }
 
 // RemoteDialer opens a TCP connection to addr as seen from another SSH server.
@@ -296,29 +301,16 @@ func (t *Tunnel) DialRemote(ctx context.Context, addr string) (net.Conn, error) 
 		return nil, errors.New("tunnel is not connected")
 	}
 
-	type result struct {
-		conn net.Conn
-		err  error
-	}
-	ch := make(chan result, 1)
-	go func() {
-		conn, err := client.Dial("tcp", addr)
-		ch <- result{conn, err}
-	}()
-	select {
-	case r := <-ch:
-		if r.err != nil {
-			return nil, fmt.Errorf("dialing %s through SSH: %w", addr, r.err)
+	conn, err := t.dialForward(ctx, client, addr)
+	if err != nil {
+		var closed *ForwardConnectionClosedError
+		if errors.As(err, &closed) {
+			// The message already names the forward and says what happened.
+			return nil, err
 		}
-		return r.conn, nil
-	case <-ctx.Done():
-		go func() {
-			if r := <-ch; r.conn != nil {
-				_ = r.conn.Close()
-			}
-		}()
-		return nil, fmt.Errorf("dialing %s through SSH: %w", addr, ctx.Err())
+		return nil, fmt.Errorf("dialing %s through SSH: %w", addr, err)
 	}
+	return conn, nil
 }
 
 // dialVia runs the SSH handshake over a connection opened through a tunnel. The
@@ -955,27 +947,15 @@ func (t *Tunnel) serveHTTPProxy(ctx context.Context, client *ssh.Client, listene
 			// contexts), an open SSH channel dial returns promptly instead of
 			// holding up shutdown.
 			DialContext: func(dialCtx context.Context, _, addr string) (net.Conn, error) {
-				type result struct {
-					c   net.Conn
-					err error
+				// The request ends when the SSH connection closes, and could
+				// win the race against the error that explains why. Closing the
+				// client ends the dial.
+				c, err := t.dialForward(context.WithoutCancel(dialCtx), client, addr)
+				if err != nil {
+					t.reportForwardingBlocked(blockedOnce, pf, localAddr, err)
+					t.reportForwardConnectionClosed(err)
 				}
-				ch := make(chan result, 1)
-				go func() {
-					c, err := client.Dial("tcp", addr)
-					ch <- result{c, err}
-				}()
-				select {
-				case r := <-ch:
-					t.reportForwardingBlocked(blockedOnce, pf, localAddr, r.err)
-					return r.c, r.err
-				case <-dialCtx.Done():
-					go func() {
-						if r := <-ch; r.c != nil {
-							r.c.Close()
-						}
-					}()
-					return nil, dialCtx.Err()
-				}
+				return c, err
 			},
 			DisableKeepAlives: true,
 		},
@@ -1001,9 +981,12 @@ func (t *Tunnel) handleForwardConn(ctx context.Context, client *ssh.Client, loca
 	defer local.Close()
 
 	remoteAddr := fmt.Sprintf("%s:%d", pf.RemoteHost, pf.RemotePort)
-	remote, err := client.Dial("tcp", remoteAddr)
+	// Not ctx: it ends when the SSH connection closes, and could win the race
+	// against the error that explains why. Closing the client ends the dial.
+	remote, err := t.dialForward(context.Background(), client, remoteAddr)
 	if err != nil {
 		t.reportForwardingBlocked(blockedOnce, pf, localAddr, err)
+		t.reportForwardConnectionClosed(err)
 		slog.Error("failed to dial remote",
 			"tunnel", t.Config.Name, "remote", remoteAddr, "error", err)
 		return
@@ -1068,6 +1051,20 @@ func (t *Tunnel) reportForwardingBlocked(once *sync.Once, pf config.PortForward,
 			t.OnForwardError(forwardErr)
 		}
 	})
+}
+
+// reportForwardConnectionClosed writes to the tunnel's log why a local forward
+// could not be opened when the user cannot otherwise tell: the SSH connection
+// ended while it was being opened, or its host name did not resolve here.
+func (t *Tunnel) reportForwardConnectionClosed(err error) {
+	var closed *ForwardConnectionClosedError
+	if errors.As(err, &closed) {
+		t.closedOnce.Do(func() { t.log("error", closed.Error()) })
+	}
+	var lookup *LocalLookupError
+	if errors.As(err, &lookup) {
+		t.lookupOnce.Do(func() { t.log("error", lookup.Error()) })
+	}
 }
 
 func (t *Tunnel) keepAlive(ctx context.Context, client *ssh.Client) {

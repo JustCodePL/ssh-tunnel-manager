@@ -33,21 +33,25 @@ import (
 
 // App is the Wails application struct, bridging Go backend and frontend.
 type App struct {
-	rdpBridge   *rdp.Bridge
-	vncBridge   *vnc.Bridge
-	rdpMu       sync.Mutex // guards read-modify-write of pinned RDP certificates
-	ctx         context.Context
-	wails       *application.App
-	mainWindow  *application.WebviewWindow
-	store       *config.Store
-	prefs       *prefs.Store
-	manager     *ssh.Manager
-	termMgr     *ssh.TerminalManager
-	sftpMgr     *ssh.SFTPManager
-	tray        *tray.Tray
-	startHidden bool
-	forceQuit   bool
-	quitMu      sync.Mutex
+	rdpBridge *rdp.Bridge
+	vncBridge *vnc.Bridge
+	rdpMu     sync.Mutex // guards read-modify-write of pinned RDP certificates
+	// rdpDialErrors holds, by target key, why the last RDP session could not
+	// reach its server. The web client only learns that it could not.
+	rdpDialErrors   map[string]string
+	rdpDialErrorsMu sync.Mutex
+	ctx             context.Context
+	wails           *application.App
+	mainWindow      *application.WebviewWindow
+	store           *config.Store
+	prefs           *prefs.Store
+	manager         *ssh.Manager
+	termMgr         *ssh.TerminalManager
+	sftpMgr         *ssh.SFTPManager
+	tray            *tray.Tray
+	startHidden     bool
+	forceQuit       bool
+	quitMu          sync.Mutex
 
 	// Tool windows: the registry decides where a tool goes, these hold the
 	// native windows.
@@ -1555,22 +1559,23 @@ func (a *App) ExportTunnels(path string, ids []string) error {
 
 func entryToTunnel(e sshconfig.HostEntry) config.TunnelConfig {
 	t := config.TunnelConfig{
-		ID:              e.Alias,
-		Name:            e.Alias,
-		Host:            e.HostName,
-		Port:            e.Port,
-		User:            e.User,
-		KeyPath:         e.IdentityFile,
-		ProxyCommand:    e.ProxyCommand,
-		ProxyJump:       e.ProxyJump,
-		Color:           e.Color,
-		Group:           e.Group,
-		AutoConnect:     e.AutoConnect,
-		Pinned:          e.Pinned,
-		RDPPort:         e.RDPPort,
-		PortlessSuffix:  e.PortlessSuffix,
-		SourceFile:      e.SourceFile,
-		SourceFileLabel: sshconfig.CollapseTildePath(e.SourceFile),
+		ID:                     e.Alias,
+		Name:                   e.Alias,
+		Host:                   e.HostName,
+		Port:                   e.Port,
+		User:                   e.User,
+		KeyPath:                e.IdentityFile,
+		ProxyCommand:           e.ProxyCommand,
+		ProxyJump:              e.ProxyJump,
+		Color:                  e.Color,
+		Group:                  e.Group,
+		AutoConnect:            e.AutoConnect,
+		Pinned:                 e.Pinned,
+		RDPPort:                e.RDPPort,
+		PortlessSuffix:         e.PortlessSuffix,
+		ResolveForwardsLocally: e.ResolveForwardsLocally,
+		SourceFile:             e.SourceFile,
+		SourceFileLabel:        sshconfig.CollapseTildePath(e.SourceFile),
 	}
 	for _, pf := range e.PortForwards {
 		t.PortForwards = append(t.PortForwards, config.PortForward{
@@ -1590,20 +1595,21 @@ func entryToTunnel(e sshconfig.HostEntry) config.TunnelConfig {
 
 func tunnelToEntry(t config.TunnelConfig) sshconfig.HostEntry {
 	e := sshconfig.HostEntry{
-		Alias:          t.Name,
-		HostName:       t.Host,
-		Port:           t.Port,
-		User:           t.User,
-		IdentityFile:   t.KeyPath,
-		ProxyCommand:   t.ProxyCommand,
-		ProxyJump:      t.ProxyJump,
-		Color:          t.Color,
-		Group:          t.Group,
-		AutoConnect:    t.AutoConnect,
-		Pinned:         t.Pinned,
-		RDPPort:        t.RDPPort,
-		PortlessSuffix: t.PortlessSuffix,
-		SourceFile:     t.SourceFile,
+		Alias:                  t.Name,
+		HostName:               t.Host,
+		Port:                   t.Port,
+		User:                   t.User,
+		IdentityFile:           t.KeyPath,
+		ProxyCommand:           t.ProxyCommand,
+		ProxyJump:              t.ProxyJump,
+		Color:                  t.Color,
+		Group:                  t.Group,
+		AutoConnect:            t.AutoConnect,
+		Pinned:                 t.Pinned,
+		RDPPort:                t.RDPPort,
+		PortlessSuffix:         t.PortlessSuffix,
+		ResolveForwardsLocally: t.ResolveForwardsLocally,
+		SourceFile:             t.SourceFile,
 	}
 	for _, pf := range t.PortForwards {
 		e.PortForwards = append(e.PortForwards, sshconfig.PortForwardEntry{
