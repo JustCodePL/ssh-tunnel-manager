@@ -950,21 +950,7 @@ func (t *Tunnel) serveHTTPProxy(ctx context.Context, client *ssh.Client, listene
 			req.Host = hostHeader
 		},
 		Transport: &http.Transport{
-			// ssh.Client.Dial has no ctx variant, so we race it against the
-			// caller's ctx. On disconnect (Server.Close cancels in-flight req
-			// contexts), an open SSH channel dial returns promptly instead of
-			// holding up shutdown.
-			DialContext: func(dialCtx context.Context, _, addr string) (net.Conn, error) {
-				// The request ends when the SSH connection closes, and could
-				// win the race against the error that explains why. Closing the
-				// client ends the dial.
-				c, err := t.dialForward(context.WithoutCancel(dialCtx), client, addr)
-				if err != nil {
-					t.reportForwardingBlocked(blockedOnce, pf, localAddr, err)
-					t.reportForwardConnectionClosed(err)
-				}
-				return c, err
-			},
+			DialContext:       t.httpProxyDial(client, pf, localAddr, blockedOnce),
 			DisableKeepAlives: true,
 		},
 		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
@@ -982,6 +968,23 @@ func (t *Tunnel) serveHTTPProxy(ctx context.Context, client *ssh.Client, listene
 	if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed && ctx.Err() == nil {
 		t.log("error", fmt.Sprintf("HTTP proxy error: %v", err))
 		slog.Error("http proxy serve failed", "tunnel", t.Config.Name, "error", err)
+	}
+}
+
+// httpProxyDial returns the HTTP proxy's dial function, which opens the
+// forward through client and logs why it failed.
+func (t *Tunnel) httpProxyDial(client *ssh.Client, pf config.PortForward, localAddr string, blockedOnce *sync.Once) func(context.Context, string, string) (net.Conn, error) {
+	return func(dialCtx context.Context, _, addr string) (net.Conn, error) {
+		// net/http already detaches the dial from the request, which ends
+		// when the SSH connection closes and could otherwise win the race
+		// against the error that explains why. WithoutCancel keeps it that
+		// way whatever the transport does. Closing the client ends the dial.
+		c, err := t.dialForward(context.WithoutCancel(dialCtx), client, addr)
+		if err != nil {
+			t.reportForwardingBlocked(blockedOnce, pf, localAddr, err)
+			t.reportForwardConnectionClosed(err)
+		}
+		return c, err
 	}
 }
 
