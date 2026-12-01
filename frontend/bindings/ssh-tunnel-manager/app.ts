@@ -440,7 +440,8 @@ export function GetPortlessServiceStatus(): $CancellablePromise<$models.Portless
  * GetProcessStats returns an htop-like snapshot (per-core CPU, memory/swap,
  * load, uptime, top processes) for a connected tunnel's host. CPU percentages
  * come from two /proc/stat reads taken 0.6s apart within the same command, so
- * the values are accurate on the first call.
+ * the values are accurate on the first call. The monitor needs /proc: for any
+ * other server it returns only UnsupportedOS, without running the command.
  */
 export function GetProcessStats(tunnelID: string): $CancellablePromise<sysstats$0.ProcessStats> {
     return $Call.ByID(3998423223, tunnelID).then(($result: any) => {
@@ -499,8 +500,13 @@ export function GetServerCapabilities(tunnelID: string): $CancellablePromise<sys
 
 /**
  * GetServerStats returns a CPU/RAM snapshot for a connected tunnel's remote
- * host. CPU percentage is derived from the delta against the previous poll, so
- * the first call after connecting reports HasCPU=false.
+ * host. Linux servers are read from /proc, where CPU percentage is derived
+ * from the delta against the previous poll, so the first call after
+ * connecting reports HasCPU=false. macOS servers are read with sysctl, vm_stat
+ * and top. Any other server gets an empty snapshot (no stats) without a
+ * command being run. A stats command that fails also gives an empty snapshot
+ * and is tried again on the next poll; it is logged once per connection, so
+ * a server that never answers does not fill the log.
  */
 export function GetServerStats(tunnelID: string): $CancellablePromise<sysstats$0.ServerStats> {
     return $Call.ByID(3005431887, tunnelID).then(($result: any) => {

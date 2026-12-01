@@ -19,7 +19,8 @@
   async function poll() {
     try {
       const s = await GetServerStats(tunnelId);
-      // No /proc on the remote (non-Linux) — total comes back 0.
+      // The server has no stats the app can read (neither Linux nor macOS,
+      // or the command failed) — total comes back 0.
       if (!s.memTotal && !s.hasCPU) {
         unsupported = true;
         return;

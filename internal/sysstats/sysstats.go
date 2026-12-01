@@ -135,6 +135,94 @@ func ParseMeminfo(s string) (totalKB, availKB uint64) {
 	return totalKB, availKB
 }
 
+// ParseDarwinStats builds a snapshot from the output of the macOS stats
+// command: `sysctl -n hw.memsize`, `vm_stat` and the "CPU usage" lines of
+// `top -l 2`, separated by "---" lines. Memory counts free, inactive and
+// speculative pages as available, as Linux's MemAvailable does. CPU usage
+// comes from the last "CPU usage" line: top's first sample covers only its own
+// start-up, so the command takes two.
+func ParseDarwinStats(s string) ServerStats {
+	// The sections are counted from the end: shell start-up output before
+	// the command may hold a "---" of its own.
+	parts := strings.Split(s, "---")
+	for len(parts) < 3 {
+		parts = append([]string{""}, parts...)
+	}
+	parts = parts[len(parts)-3:]
+	var stats ServerStats
+	total, _ := strconv.ParseUint(LastLine(parts[0]), 10, 64)
+	// Without vm_stat's figures the memory is unknown, not all used.
+	if avail, ok := darwinAvailableMemory(parts[1]); ok && total > 0 {
+		stats.MemTotal = total
+		if total > avail {
+			stats.MemUsed = total - avail
+		}
+	}
+	stats.CPUPercent, stats.HasCPU = darwinCPUPercent(parts[2])
+	return stats
+}
+
+// LastLine returns the last non-empty line of s, trimmed. Commands run over
+// SSH print after anything the server's shell start-up files print.
+func LastLine(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// darwinAvailableMemory returns the free, inactive and speculative memory in
+// vm_stat output, in bytes, and whether the output held the page size and
+// page counts.
+func darwinAvailableMemory(vmStat string) (uint64, bool) {
+	var pageSize, pages uint64
+	found := false
+	for _, line := range strings.Split(vmStat, "\n") {
+		if _, after, ok := strings.Cut(line, "page size of "); ok {
+			if f := strings.Fields(after); len(f) > 0 {
+				pageSize, _ = strconv.ParseUint(f[0], 10, 64)
+			}
+			continue
+		}
+		key, value, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		switch strings.TrimSpace(key) {
+		case "Pages free", "Pages inactive", "Pages speculative":
+			n, err := strconv.ParseUint(strings.TrimSuffix(strings.TrimSpace(value), "."), 10, 64)
+			if err == nil {
+				pages += n
+				found = true
+			}
+		}
+	}
+	return pages * pageSize, found && pageSize > 0
+}
+
+// darwinCPUPercent reads the busy percentage from the last line like
+// "CPU usage: 12.50% user, 12.50% sys, 75.00% idle".
+func darwinCPUPercent(top string) (float64, bool) {
+	lines := strings.Split(strings.TrimSpace(top), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		_, usage, ok := strings.Cut(lines[i], "CPU usage:")
+		if !ok {
+			continue
+		}
+		for _, part := range strings.Split(usage, ",") {
+			value, ok := strings.CutSuffix(strings.TrimSpace(part), "% idle")
+			if !ok {
+				continue
+			}
+			idle, err := strconv.ParseFloat(value, 64)
+			if err != nil {
+				return 0, false
+			}
+			return min(max(100-idle, 0), 100), true
+		}
+		return 0, false
+	}
+	return 0, false
+}
+
 // ParseDf parses the output of `df -P -B1` (POSIX format, sizes in bytes).
 // The header line and pseudo filesystems (tmpfs, devtmpfs, overlay, etc.) are
 // skipped so the list reflects real storage.
@@ -459,6 +547,9 @@ type ProcessStats struct {
 	Load15        float64       `json:"load15"`
 	UptimeSeconds float64       `json:"uptimeSeconds"`
 	Processes     []ProcessInfo `json:"processes"`
+	// UnsupportedOS names the server's system when the monitor cannot read
+	// it (it needs Linux's /proc); every other field is then empty.
+	UnsupportedOS string `json:"unsupportedOS,omitempty"`
 }
 
 // ParseAllCPUSamples parses every "cpu"/"cpuN" line of /proc/stat into samples

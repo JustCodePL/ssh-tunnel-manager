@@ -247,7 +247,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
           <div class="feature-detail-copy">
             <span class="feature-number">13</span>
             <h3 id="resources-title">CPU, RAM and disk usage</h3>
-            <p>Connected hosts show live CPU and RAM usage when you expand them, or in the row if you choose. The Disk window lists mounted filesystems and how full they are. You set how often each refreshes for the whole app or for one tunnel.</p>
+            <p>Connected hosts show live CPU and RAM usage when you expand them, or in the row if you choose. The app reads them from Linux and macOS servers; on other systems the panel shows none. The Disk window lists mounted filesystems and how full they are. You set how often each refreshes for the whole app or for one tunnel.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../assets/screenshots/tunnels-connected-cpu-ram.png" alt="Expanded connected tunnel with live CPU and RAM usage" width="1100" height="760" loading="lazy" />
@@ -279,7 +279,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
           <div class="feature-detail-copy">
             <span class="feature-number">16</span>
             <h3 id="logs-htop-title">Logs and processes</h3>
-            <p>Each tunnel keeps a log of connections, disconnects, reconnects and warnings that you can clear. When htop is installed on the host, an htop button opens the app's own process monitor: load, uptime, CPU per core, memory and a table of processes you can sort by CPU, memory, name or PID.</p>
+            <p>Each tunnel keeps a log of connections, disconnects, reconnects and warnings that you can clear. When htop is installed on the host, an htop button opens the app's own process monitor: load, uptime, CPU per core, memory and a table of processes you can sort by CPU, memory, name or PID. The monitor reads Linux servers; on any other system it says so instead.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../assets/screenshots/logs.png" alt="Tunnel log with connection entries" width="800" height="360" loading="lazy" />

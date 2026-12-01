@@ -291,6 +291,14 @@ func (t *Tunnel) RunCommand(ctx context.Context, cmd string) (string, error) {
 	}
 }
 
+// IsCommandFailure reports whether err from RunCommand means the command ran
+// on the server and exited with a non-zero status, as opposed to the
+// connection failing or the command timing out.
+func IsCommandFailure(err error) bool {
+	var exit *ssh.ExitError
+	return errors.As(err, &exit)
+}
+
 // DialRemote opens a TCP connection to addr as seen from the SSH server. The
 // returned connection does not support deadlines.
 func (t *Tunnel) DialRemote(ctx context.Context, addr string) (net.Conn, error) {

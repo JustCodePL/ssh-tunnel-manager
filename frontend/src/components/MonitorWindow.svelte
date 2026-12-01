@@ -80,6 +80,8 @@
     <p class="tool-message">Reading process stats</p>
   {:else if error && !stats}
     <p class="tool-message error">{error}</p>
+  {:else if stats?.unsupportedOS}
+    <p class="tool-message">The process monitor reads /proc, so it works only on Linux servers. This server runs {stats.unsupportedOS}.</p>
   {:else if stats}
     <div class="summary">
       <div class="facts">

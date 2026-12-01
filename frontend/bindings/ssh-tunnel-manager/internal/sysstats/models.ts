@@ -443,6 +443,12 @@ export class ProcessStats {
     "uptimeSeconds": number;
     "processes": ProcessInfo[];
 
+    /**
+     * UnsupportedOS names the server's system when the monitor cannot read
+     * it (it needs Linux's /proc); every other field is then empty.
+     */
+    "unsupportedOS"?: string;
+
     /** Creates a new ProcessStats instance. */
     constructor($$source: Partial<ProcessStats> = {}) {
         if (!("cores" in $$source)) {

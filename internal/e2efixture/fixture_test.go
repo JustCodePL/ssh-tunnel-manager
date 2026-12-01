@@ -10,6 +10,7 @@ import (
 )
 
 func TestCannedOutputParses(t *testing.T) {
+	respond := (&Server{os: "Linux"}).respond
 	output, status := respond("docker ps -a --format '{{json .}}'")
 	if status != 0 {
 		t.Fatalf("status = %d", status)
