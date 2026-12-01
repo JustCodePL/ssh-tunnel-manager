@@ -269,3 +269,57 @@ func TestParseCapabilities(t *testing.T) {
 		t.Errorf("caps2 = %+v, want only OS=Linux", c2)
 	}
 }
+
+func TestParseDarwinStats(t *testing.T) {
+	// Output of the macOS stats command on an Intel Mac (4 KiB pages).
+	const out = `8589934592
+---
+Mach Virtual Memory Statistics: (page size of 4096 bytes)
+Pages free:                               27926.
+Pages active:                            723214.
+Pages inactive:                          718554.
+Pages speculative:                         4452.
+Pages throttled:                              0.
+Pages wired down:                        451121.
+Pages purgeable:                          13473.
+"Translation faults":                 259009192.
+Pages stored in compressor:              441703.
+Pages occupied by compressor:            171514.
+---
+CPU usage: 8.33% user, 20.83% sys, 70.83% idle 
+CPU usage: 1.23% user, 4.92% sys, 93.83% idle 
+`
+	s := ParseDarwinStats(out)
+	if s.MemTotal != 8589934592 {
+		t.Errorf("MemTotal = %d", s.MemTotal)
+	}
+	if want := uint64(8589934592 - (27926+718554+4452)*4096); s.MemUsed != want {
+		t.Errorf("MemUsed = %d, want %d", s.MemUsed, want)
+	}
+	// The last sample counts: the first covers only top's start-up.
+	if !s.HasCPU || s.CPUPercent < 6.16 || s.CPUPercent > 6.18 {
+		t.Errorf("CPU = %v %v, want 6.17", s.CPUPercent, s.HasCPU)
+	}
+}
+
+func TestParseDarwinStatsWithoutCPU(t *testing.T) {
+	s := ParseDarwinStats("17179869184\n---\nMach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 1000.\n---\n")
+	if s.HasCPU || s.MemTotal != 17179869184 || s.MemUsed != 17179869184-1000*16384 {
+		t.Errorf("stats = %+v", s)
+	}
+	if s := ParseDarwinStats("garbage"); s.HasCPU || s.MemTotal != 0 || s.MemUsed != 0 {
+		t.Errorf("garbage gave %+v", s)
+	}
+}
+
+func TestParseDarwinStatsSkipsStartUpOutputAndMissingMemory(t *testing.T) {
+	s := ParseDarwinStats("motd\n---\n8589934592\n---\nMach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free: 1000.\n---\nCPU usage: 1.00% user, 1.00% sys, 98.00% idle\n")
+	if s.MemTotal != 8589934592 || s.MemUsed != 8589934592-1000*4096 || !s.HasCPU {
+		t.Errorf("with start-up output: %+v", s)
+	}
+	// vm_stat printed nothing: memory unknown, not 100% used.
+	s = ParseDarwinStats("8589934592\n---\n---\nCPU usage: 1.00% user, 1.00% sys, 98.00% idle\n")
+	if s.MemTotal != 0 || s.MemUsed != 0 || !s.HasCPU {
+		t.Errorf("without vm_stat: %+v", s)
+	}
+}

@@ -128,6 +128,14 @@ func (m *Manager) WithLoginProvider(getLogin LoginFunc) {
 	m.getLogin = getLogin
 }
 
+// WithAgentDialer sets how the manager reaches the SSH agent whose keys are
+// offered. nil offers none; tests use it to keep the user's agent out.
+func (m *Manager) WithAgentDialer(dial AgentDialer) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.dialAgent = dial
+}
+
 // isAuthError returns true if the error looks like an SSH authentication failure.
 func isAuthError(err error) bool {
 	if err == nil {
@@ -278,6 +286,7 @@ func (m *Manager) runWithReconnect(ctx context.Context, cancel context.CancelFun
 		dnsRegistry := m.dnsRegistry
 		getLogin := m.getLogin
 		checkHostKey := m.checkHostKey
+		dialAgent := m.dialAgent
 		m.mu.Unlock()
 
 		tun := &Tunnel{
@@ -285,7 +294,7 @@ func (m *Manager) runWithReconnect(ctx context.Context, cancel context.CancelFun
 			GetPassphrase:  m.getPassphrase,
 			GetLogin:       getLogin,
 			CheckHostKey:   checkHostKey,
-			DialAgent:      m.dialAgent,
+			DialAgent:      dialAgent,
 			DNSRegistry:    dnsRegistry,
 			OnBindError:    bindErrEmit,
 			OnForwardError: forwardErrEmit,

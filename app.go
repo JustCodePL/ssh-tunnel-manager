@@ -91,10 +91,10 @@ type App struct {
 	logMu  sync.Mutex
 	logBuf map[string][]config.LogEntry
 
-	// Per-tunnel previous CPU sample, so GetServerStats can compute CPU usage
-	// percentage from the delta between successive polls.
-	statsMu sync.Mutex
-	lastCPU map[string]sysstats.CPUSample
+	// What the stats know about each tunnel's current connection: the
+	// server's OS, whether stats are off, the previous CPU sample.
+	statsMu   sync.Mutex
+	hostStats map[string]*hostStatsState
 
 	// Active SFTP transfers, keyed by transferID — supports multiple
 	// concurrent transfers per session.
@@ -164,7 +164,7 @@ func NewApp(store *config.Store, prefsStore *prefs.Store, startHidden bool) *App
 		updateChannel: updateChannel,
 		updateChecker: updater.Check,
 		logBuf:        make(map[string][]config.LogEntry),
-		lastCPU:       make(map[string]sysstats.CPUSample),
+		hostStats:     make(map[string]*hostStatsState),
 		sftpTransfers: make(map[string]context.CancelFunc),
 		windowReg:     windows.NewRegistry(),
 		toolWindows:   make(map[string]*application.WebviewWindow),
@@ -178,6 +178,7 @@ func NewApp(store *config.Store, prefsStore *prefs.Store, startHidden bool) *App
 	app.termMgr = ssh.NewTerminalManager(app.getPassphrase)
 	app.sftpMgr = ssh.NewSFTPManager(app.getPassphrase)
 	app.manager = ssh.NewManager(func(event ssh.StatusEvent) {
+		app.forgetHostStats(event.TunnelID)
 		app.emitStatus(event)
 		app.tray.HandleStatusEvent(event)
 	}, app.getPassphrase)
@@ -1748,60 +1749,6 @@ func (a *App) runRemoteTimeout(tunnelID, cmd string, timeout time.Duration) (str
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	return a.manager.RunCommand(ctx, tunnelID, cmd)
-}
-
-// GetServerStats returns a CPU/RAM snapshot for a connected tunnel's remote
-// host. CPU percentage is derived from the delta against the previous poll, so
-// the first call after connecting reports HasCPU=false.
-func (a *App) GetServerStats(tunnelID string) (sysstats.ServerStats, error) {
-	out, err := a.runRemote(tunnelID, "cat /proc/stat; echo ---; cat /proc/meminfo")
-	if err != nil {
-		return sysstats.ServerStats{}, err
-	}
-
-	parts := strings.SplitN(out, "---", 2)
-	var statPart, memPart string
-	statPart = parts[0]
-	if len(parts) == 2 {
-		memPart = parts[1]
-	}
-
-	cur := sysstats.ParseCPUSample(statPart)
-	totalKB, availKB := sysstats.ParseMeminfo(memPart)
-
-	a.statsMu.Lock()
-	prev := a.lastCPU[tunnelID]
-	a.lastCPU[tunnelID] = cur
-	a.statsMu.Unlock()
-
-	stats := sysstats.ServerStats{
-		MemTotal: totalKB * 1024,
-		MemUsed:  (totalKB - availKB) * 1024,
-	}
-	if prev.Valid() && cur.Valid() {
-		stats.CPUPercent = sysstats.CPUPercent(prev, cur)
-		stats.HasCPU = true
-	}
-	return stats, nil
-}
-
-// GetProcessStats returns an htop-like snapshot (per-core CPU, memory/swap,
-// load, uptime, top processes) for a connected tunnel's host. CPU percentages
-// come from two /proc/stat reads taken 0.6s apart within the same command, so
-// the values are accurate on the first call.
-func (a *App) GetProcessStats(tunnelID string) (sysstats.ProcessStats, error) {
-	const cmd = `cat /proc/stat; echo @@@; sleep 0.6; cat /proc/stat; echo @@@; ` +
-		`cat /proc/meminfo; echo @@@; cat /proc/loadavg; echo @@@; cat /proc/uptime; echo @@@; ` +
-		`LANG=C ps -eo pid,user:32,pcpu,pmem,comm --sort=-pcpu 2>/dev/null | head -n 41`
-	out, err := a.runRemote(tunnelID, cmd)
-	if err != nil {
-		return sysstats.ProcessStats{}, err
-	}
-	parts := strings.Split(out, "@@@")
-	if len(parts) < 6 {
-		return sysstats.ProcessStats{}, fmt.Errorf("unexpected monitor output (got %d sections)", len(parts))
-	}
-	return sysstats.BuildProcessStats(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]), nil
 }
 
 // GetServerCapabilities detects which optional tools (docker, htop, RDP, VNC) are present

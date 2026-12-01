@@ -43,6 +43,48 @@ type Server struct {
 	closeOnHostNames bool
 	// forwardHosts lists the target hosts of the forwards opened so far.
 	forwardHosts []string
+	// os is what `uname -s` prints; "" makes uname fail, like a server
+	// without it.
+	os string
+	// failing lists command fragments whose commands exit with status 1.
+	failing []string
+	// commands lists the commands run so far, in order.
+	commands []string
+	// banner is printed before every command's output, like a shell
+	// start-up file that echoes.
+	banner string
+}
+
+// SetBanner makes every command print text before its own output, as a
+// server's shell start-up files may.
+func (s *Server) SetBanner(text string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.banner = text
+}
+
+// SetOS sets the operating system the server reports with `uname -s` and
+// answers monitoring commands for: "Linux" (the default) or "Darwin" get
+// their system's output, any other value has no /proc, and "" makes uname
+// itself fail.
+func (s *Server) SetOS(name string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.os = name
+}
+
+// FailCommands makes every command containing fragment exit with status 1.
+func (s *Server) FailCommands(fragment string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.failing = append(s.failing, fragment)
+}
+
+// Commands returns the commands run so far, in order.
+func (s *Server) Commands() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.commands...)
 }
 
 // CloseOnHostNames makes a forward to a host name, rather than an IP address,
@@ -91,6 +133,7 @@ func New(root string, authorized ssh.PublicKey) (*Server, error) {
 		return nil, fmt.Errorf("listening: %w", err)
 	}
 	s := &Server{
+		os:       "Linux",
 		config:   config,
 		listener: listener,
 		hostKey:  signer.PublicKey(),
@@ -177,7 +220,10 @@ func (s *Server) session(newChannel ssh.NewChannel) {
 			var payload struct{ Command string }
 			_ = ssh.Unmarshal(req.Payload, &payload)
 			_ = req.Reply(true, nil)
-			output, status := respond(payload.Command)
+			output, status := s.respond(payload.Command)
+			s.mu.Lock()
+			output = s.banner + output
+			s.mu.Unlock()
 			_, _ = io.WriteString(channel, output)
 			_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{status}))
 			return
@@ -543,11 +589,40 @@ const dockerStats = `{"ID":"aaa111","Name":"db","CPUPerc":"1.80%","MemPerc":"9.4
 const dockerInspect = `{"Id":"aaa111","Name":"/db","Created":"2026-10-25T10:00:00Z","Path":"postgres","Args":[],"RestartCount":0,"State":{"Status":"running"},"Config":{"Image":"postgres:16","Env":["POSTGRES_PASSWORD=do-not-show","PGDATA=/data"]},"NetworkSettings":{"Networks":{"backend":{}},"Ports":{"5432/tcp":null}},"Mounts":[{"Source":"/srv/db","Destination":"/data","Mode":"rw"}]}
 `
 
+const darwinStats = `17179869184
+---
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               50000.
+Pages active:                            400000.
+Pages inactive:                          200000.
+Pages speculative:                        12144.
+Pages wired down:                        150000.
+---
+CPU usage: 9.52% user, 14.28% sys, 76.19% idle
+CPU usage: 12.50% user, 12.50% sys, 75.00% idle
+`
+
 // respond returns the canned output for a command the app runs.
-func respond(command string) (string, uint32) {
+func (s *Server) respond(command string) (string, uint32) {
+	s.mu.Lock()
+	s.commands = append(s.commands, command)
+	osName, failing := s.os, slices.ContainsFunc(s.failing, func(f string) bool { return strings.Contains(command, f) })
+	s.mu.Unlock()
+	if failing {
+		return "command failed\n", 1
+	}
 	switch {
+	case strings.HasPrefix(command, "uname -s"):
+		if osName == "" {
+			return "uname: command not found\n", 127
+		}
+		return osName + "\n", 0
+	case strings.Contains(command, "vm_stat") && osName == "Darwin":
+		return darwinStats, 0
+	case strings.Contains(command, "/proc/") && osName != "Linux":
+		return "cat: /proc/stat: No such file or directory\n", 1
 	case strings.Contains(command, "command -v docker"):
-		return "docker\nhtop\nLinux\n", 0
+		return "docker\nhtop\n" + osName + "\n", 0
 	case strings.Contains(command, "command -v"):
 		return "yes\n", 0
 	case strings.Contains(command, "ps -eo"):

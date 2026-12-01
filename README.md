@@ -36,8 +36,8 @@ Built with Go + [Wails 3](https://wails.io) + Svelte. Ships as a single binary (
 - **Terminal** — an interactive shell on the connected host, with a tab per session
 - **File browser** — browse remote files over SFTP: upload, create folders, download folders as ZIP, edit text files, rename and delete
 - **Disk usage** — mounted filesystems and their usage on the host
-- **CPU/RAM** — live host load for a connected tunnel, in its panel or in its row
-- **Process monitor and Docker** — the `htop` button (shown only when the host has `htop` installed) opens the app's own process monitor with load, CPU per core, memory and a sortable process list; the `docker` button (shown only when Docker is installed) lists containers with status, image and ports
+- **CPU/RAM** — live host load for a connected tunnel, in its panel or in its row (Linux and macOS servers)
+- **Process monitor and Docker** — the `htop` button (shown only when the host has `htop` installed) opens the app's own process monitor with load, CPU per core, memory and a sortable process list (Linux servers); the `docker` button (shown only when Docker is installed) lists containers with status, image and ports
 - **Logs** — per-tunnel connection log with warnings and reconnects
 - **Auto-update** — checks GitHub Releases on startup; download and install from the Settings panel or the tray menu; choose the *Stable* or *Beta* channel
 
@@ -156,6 +156,7 @@ The app uses public-key authentication. It tries, in order: the key in the *Key 
 - Local port forwarding only: no SOCKS (`-D`) and no remote forwards (`-R`) yet.
 - Password and keyboard-interactive logins are not supported.
 - A Mac's built-in SSH server (seen with macOS 27) crashes on a forward to a host name and drops the whole SSH connection; forwards to IP addresses work. The app reports that the server closed the connection while opening the forward. Use the target's IP address, or turn on *resolve forward host names on this computer* in the host's Forwards settings.
+- Host stats: CPU and RAM are read from Linux and macOS servers, the process monitor only from Linux servers. Other systems show no stats.
 - `IdentityAgent` from `~/.ssh/config` is not read yet; the agent is found through `SSH_AUTH_SOCK` or the platform default.
 - Remote desktops without SSH: RDP signs in with NTLM, for local and domain accounts. Microsoft Entra ID sign-in, Kerberos without a domain controller, smart cards and RD Gateway are not supported, and the viewer has not yet been tested against Windows.
 - Screen sharing: VNC servers that require encryption (VeNCrypt, TLS, RA2) are not supported, and only port 5900 is detected on a host; use a forward typed `vnc` for another port. It has been checked against a test server and the Screen Sharing of macOS 13. macOS sends the full Retina resolution and redraws large parts of the screen for small changes, so on a slow connection the screen still lags behind input.
