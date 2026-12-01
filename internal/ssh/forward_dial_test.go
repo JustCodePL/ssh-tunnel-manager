@@ -185,6 +185,10 @@ func TestLocalForwardExplainsTheCloseDespiteTheConnectionContext(t *testing.T) {
 	}
 }
 
+// The HTTP proxy dials in the transport's goroutine, which logs the
+// explanation when the dial fails. That can happen after the request has
+// already ended with "context canceled" and the proxy has stopped, so the test
+// waits for the entry instead of reading the log when the proxy returns.
 func TestHTTPProxyForwardExplainsTheCloseDespiteTheConnectionContext(t *testing.T) {
 	_, connect := fixtureClient(t)
 	pf := config.PortForward{RemoteHost: "win-host.example", RemotePort: 8080, Portless: true, HostHeaderOn: true, HostHeader: "app.example"}
@@ -195,15 +199,15 @@ func TestHTTPProxyForwardExplainsTheCloseDespiteTheConnectionContext(t *testing.
 			_ = client.Wait()
 			cancel()
 		}()
-		var mu sync.Mutex
-		var logged []string
+		errorsLogged := make(chan string, 10)
 		tun := &Tunnel{
 			Config: config.TunnelConfig{Name: "mac", Host: "mac.example"},
 			LogFunc: func(level, msg string) {
-				mu.Lock()
-				defer mu.Unlock()
 				if level == "error" {
-					logged = append(logged, msg)
+					select {
+					case errorsLogged <- msg:
+					default:
+					}
 				}
 			},
 		}
@@ -222,12 +226,49 @@ func TestHTTPProxyForwardExplainsTheCloseDespiteTheConnectionContext(t *testing.
 		}
 		<-served
 		cancel()
-		mu.Lock()
-		got := append([]string(nil), logged...)
-		mu.Unlock()
-		if len(got) != 1 || !strings.Contains(got[0], "closed the connection while opening the forward to win-host.example:8080") {
-			t.Fatalf("attempt %d: log = %q, want the closed connection explained", i, got)
+		var got string
+		select {
+		case got = <-errorsLogged:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("attempt %d: nothing logged, want the closed connection explained", i)
 		}
+		if !strings.Contains(got, "closed the connection while opening the forward to win-host.example:8080") {
+			t.Fatalf("attempt %d: logged %q, want the closed connection explained", i, got)
+		}
+	}
+}
+
+// A cancelled dial context must not cut the dial short: the explanation comes
+// only from the dial. net/http detaches the dial from the request today; this
+// keeps the proxy safe if a transport ever passes the request's context.
+func TestHTTPProxyDialExplainsTheCloseDespiteACancelledContext(t *testing.T) {
+	_, connect := fixtureClient(t)
+	pf := config.PortForward{RemoteHost: "win-host.example", RemotePort: 8080, Portless: true, HostHeaderOn: true, HostHeader: "app.example"}
+	var logged []string
+	tun := &Tunnel{
+		Config:  config.TunnelConfig{Name: "mac", Host: "mac.example"},
+		LogFunc: func(level, msg string) { logged = append(logged, level+": "+msg) },
+	}
+	cancelledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	dial := tun.httpProxyDial(connect(), pf, "127.0.0.1:8080", &sync.Once{})
+	done := make(chan error, 1)
+	go func() {
+		_, err := dial(cancelledCtx, "tcp", "win-host.example:8080")
+		done <- err
+	}()
+	var err error
+	select {
+	case err = <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the dial did not end")
+	}
+	var closed *ForwardConnectionClosedError
+	if !errors.As(err, &closed) {
+		t.Fatalf("err = %v, want a ForwardConnectionClosedError", err)
+	}
+	if len(logged) != 1 || !strings.HasPrefix(logged[0], "error: the SSH server closed the connection while opening the forward to win-host.example:8080") {
+		t.Fatalf("log = %q, want the closed connection explained", logged)
 	}
 }
 
