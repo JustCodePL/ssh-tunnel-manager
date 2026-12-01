@@ -1,0 +1,36 @@
+<article class="changelog-entry" id="v1.2.0-beta.10">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.10/">v1.2.0-beta.10</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-01">1 grudnia 2026</time></p>
+            <h3>CPU i RAM serwerów z macOS</h3>
+            <p>Hosty z macOS pokazują teraz zużycie CPU i RAM, a panel CPU i RAM nie zgłasza już błędu przy każdym odświeżeniu, gdy aplikacja jest z nimi połączona.</p>
+          </header>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Statystyki hosta na macOS</h4>
+              <p>Panel CPU i RAM czytał dotąd <code>/proc</code>, który ma tylko Linux. Na Macu polecenie kończyło się błędem przy każdym odświeżeniu (domyślnie co 3 sekundy), a log zapełniał się wpisami <code>Process exited with status 1</code> (<a href="https://github.com/JustCodePL/ssh-tunnel-manager/issues/76">#76</a>). Teraz aplikacja raz na połączenie pyta serwer o system poleceniem <code>uname -s</code>. Statystyki serwerów z Linuksem aplikacja odczytuje z <code>/proc</code>, jak wcześniej, a serwerów z macOS poleceniami <code>sysctl</code>, <code>vm_stat</code> i <code>top</code>. Panel wygląda tak samo jak dla Linuksa. Na innych systemach aplikacja nie uruchamia żadnego polecenia statystyk i panel ich nie pokazuje. Nieudane polecenie statystyk trafia do logu raz na połączenie, a nie przy każdym odświeżeniu.</p>
+            </div>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Monitor procesów na serwerach bez /proc</h4>
+              <p>Monitor procesów pod przyciskiem <strong>htop</strong>, który pojawia się, gdy serwer ma htop, nadal czyta <code>/proc</code>. Na serwerze bez <code>/proc</code> podaje teraz, jaki system działa na serwerze, zamiast pokazywać błąd przy każdym odświeżeniu.</p>
+            </div>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>Jak z tego korzystać</h4>
+              <ul>
+                <li>Połącz się z hostem z macOS i rozwiń go na karcie <strong>Tunnels</strong>: CPU i RAM pojawią się tak jak dla serwera z Linuksem.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Znane ograniczenia</h4>
+              <ul>
+                <li>Brak zrzutów ekranu: panel wygląda tak samo jak dla serwera z Linuksem. Polecenie statystyk uruchomiono na Macu z macOS 13 i jego wynik pokazał poprawną całkowitą ilość RAM oraz wartość CPU; zajętego RAM i CPU nie porównano z Monitorem aktywności. Testy automatyczne używają serwera testowego, który naśladuje macOS. Przed tym wydaniem aplikacja nie łączyła się przez SSH z prawdziwym Makiem.</li>
+                <li>Monitor procesów nadal wymaga <code>/proc</code>. Okno Disk uruchamia <code>df</code> z opcją, której nie ma <code>df</code> w macOS, więc dla Maca pokazuje błąd (<code>Process exited with status 1</code>) przy każdym odświeżeniu, dopóki jest otwarte.</li>
+                <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.10" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+        </article>
