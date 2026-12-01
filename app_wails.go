@@ -237,13 +237,17 @@ func (a *App) runSmokeTest() {
 	if w == nil {
 		fail(6, "the tool window has no native window")
 	}
+	// windowShown, not IsVisible: on macOS IsVisible is false for every window
+	// while the screen is locked, which would make these checks meaningless.
+	waitFor("the main window showing", 12, func() bool { return windowShown(a.mainWindow) })
+	waitFor("the tool window showing", 13, func() bool { return windowShown(w) })
 	a.mainWindow.Close()
-	waitFor("the main window hiding", 7, func() bool { return !a.mainWindow.IsVisible() })
-	if !w.IsVisible() {
+	waitFor("the main window hiding", 7, func() bool { return !windowShown(a.mainWindow) })
+	if !windowShown(w) {
 		fail(8, "closing the main window hid the tool window")
 	}
 	a.showWindow()
-	waitFor("the main window coming back", 9, a.mainWindow.IsVisible)
+	waitFor("the main window coming back", 9, func() bool { return windowShown(a.mainWindow) })
 
 	// The window's place is remembered, and closing it forgets its tabs.
 	key := windows.Key(spec, windows.Grouping(a.prefs.Get().WindowGrouping))
