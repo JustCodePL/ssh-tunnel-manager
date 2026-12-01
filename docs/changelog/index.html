@@ -76,7 +76,8 @@
 
         <div class="changelog-layout">
           <nav class="changelog-history" aria-label="Release history">
-            <a href="../changelog/v1.2.0-beta.8/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.8</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Faster screen sharing with a Mac</span></a>
+            <a href="../changelog/v1.2.0-beta.9/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Remote desktops without SSH</span></a>
+            <a href="../changelog/v1.2.0-beta.8/"><span class="changelog-history-version">v1.2.0-beta.8</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Faster screen sharing with a Mac</span></a>
             <a href="../changelog/v1.2.0-beta.7/"><span class="changelog-history-version">v1.2.0-beta.7</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Fixes for logins that hang: the SSH agent and ProxyCommand</span></a>
             <a href="../changelog/v1.2.0-beta.6/"><span class="changelog-history-version">v1.2.0-beta.6</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Screen sharing over VNC, for a Mac behind a tunnel</span></a>
             <a href="../changelog/v1.2.0-beta.5/"><span class="changelog-history-version">v1.2.0-beta.5</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Security fixes: host keys, saved passwords and links</span></a>
@@ -120,49 +121,73 @@
             <a href="../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">First public release</span></a>
           </nav>
           <div class="changelog-content">
-        <article class="changelog-entry" id="v1.2.0-beta.8">
+        <article class="changelog-entry" id="v1.2.0-beta.9">
           <header class="changelog-entry-head">
-            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.8/">v1.2.0-beta.8</a> <span class="release-badge beta">BETA</span> <time datetime="2026-11-25">25 November 2026</time></p>
-            <h3>Faster screen sharing with a Mac</h3>
-            <p>The screen of a Mac now follows clicks and typing faster, because the Mac sends it in 16-bit colour, and the pointer no longer disappears.</p>
+            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.9/">v1.2.0-beta.9</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-01">1 December 2026</time></p>
+            <h3>Remote desktops without SSH</h3>
+            <p>Computers with no SSH server, such as a Windows work laptop, now open in the built-in RDP and VNC viewers directly. The main window gets Tunnels, Clients and Web tabs, and a forward that makes a Mac drop the SSH connection now says why.</p>
           </header>
           <section class="feature-detail">
             <div class="feature-detail-copy">
-              <h4>16-bit colour for a Mac</h4>
-              <p>macOS Screen Sharing sends its whole Retina screen again for small changes, such as a blinking caret, so the amount of data decides how fast the screen follows input. The app now asks a Mac for 16-bit colour, which is about half the data, and converts it for the viewer. Against a Mac on macOS 13.7 over Wi-Fi through SSH, a full screen went from 1.48 MB to 0.68 MB, and the screen updated 26 times in 6 seconds instead of 12. Other VNC servers keep sending full colour. A <strong>full color</strong> button in the toolbar switches that Mac back to every colour; it reconnects, the button then reads <strong>16-bit color</strong>, and the choice is remembered for that tunnel and forward.</p>
+              <h4>Tunnels, Clients and Web tabs</h4>
+              <p>The main window has three tabs, and it opens on the one used last. <strong>Tunnels</strong> is the list of SSH hosts, as before. <strong>Clients</strong> lists everything you can attach to: remote desktops without SSH, RDP, VNC and SSH forwards, and the sessions of each host, grouped, with pinned entries first. One click connects the tunnel when needed and opens the viewer. <strong>Web</strong> lists portless forwards and opens them in the browser. When the Clients tab opens, and on <strong>Check connections</strong>, the app tries a plain TCP connection to each desktop for 2 seconds: a green dot answers, a grey one does not. It only opens and closes a TCP connection and does not sign in.</p>
             </div>
             <figure class="feature-detail-shots">
-              <a href="../assets/changelog/v1.2.0-beta.8/vnc-color.png"><img src="../assets/changelog/v1.2.0-beta.8/vnc-color.png" alt="The screen sharing window connected to the test server, which presents itself as a Mac, with the full color, actual size, ctrl+alt+del and change login buttons in its toolbar" width="900" height="640" loading="lazy" /></a>
+              <a href="../assets/changelog/v1.2.0-beta.9/clients-tab.png"><img src="../assets/changelog/v1.2.0-beta.9/clients-tab.png" alt="The Clients tab of the main window, listing terminals and RDP, VNC and SSH forwards grouped by Production, Staging and No group, and two desktops without SSH, living-room-mac and work-laptop, marked direct with a green dot" width="1100" height="760" loading="lazy" /></a>
             </figure>
           </section>
-          <section class="feature-detail no-shot">
+          <section class="feature-detail">
             <div class="feature-detail-copy">
-              <h4>A pointer that stays visible</h4>
-              <p>A Mac sends the pointer's shape only once the pointer moves, and hides the pointer while you type. When the server shows no pointer, the viewer now shows a dot instead of nothing. This applies to every VNC server.</p>
+              <h4>Add a desktop without SSH</h4>
+              <p><strong>Add desktop</strong> on the Clients tab asks for a name, RDP or VNC, an address and a port, and optionally a group, a saved login, clipboard sharing, a colour and pinning. The desktop is saved as comment lines in a section of your SSH config that ssh ignores, and it also appears in the tray, in export and in import. Logins, certificates and settings stay in the app and move with a rename. VNC does not encrypt the connection: the form says so, and an address outside private networks asks before connecting.</p>
             </div>
+            <figure class="feature-detail-shots">
+              <a href="../assets/changelog/v1.2.0-beta.9/desktop-form.png"><img src="../assets/changelog/v1.2.0-beta.9/desktop-form.png" alt="The New remote desktop form over the Clients tab, with the name work-laptop, protocol RDP, address 127.0.0.1, a port, group, saved login, clipboard, colour and pinned fields, and the Add desktop button" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Confirm the certificate of a new RDP computer</h4>
+              <p>Without SSH, nothing has checked who answers at that address. The first RDP connection to a desktop therefore shows the SHA-256 fingerprint of the computer's certificate and sends your password only after you click <strong>trust and connect</strong>. The <a href="../features/#direct-desktops">Features page</a> gives the PowerShell command that prints the fingerprint on Windows. Sign-in uses NTLM, for local and domain accounts.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../assets/changelog/v1.2.0-beta.9/rdp-certificate.png"><img src="../assets/changelog/v1.2.0-beta.9/rdp-certificate.png" alt="The RDP window for work-laptop asking to check the computer before sending the password, with a SHA-256 fingerprint and the trust and connect and cancel buttons" width="900" height="640" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Forwards that drop the SSH connection to a Mac</h4>
+              <p>The SSH server of macOS 27.0.1 crashes when a forward targets a host name rather than an IP address, which drops the whole SSH connection (<a href="https://github.com/JustCodePL/ssh-tunnel-manager/issues/76">#76</a>). When the connection closes while a forward is being opened, RDP, VNC, terminal and files over that forward, and the tunnel log for local and portless forwards, now say that the SSH server closed the connection while opening the forward to <code>host:port</code>. For a host name, the message points at the macOS bug and the two ways around it: use the IP address, or turn on the new option <strong>resolve forward host names on this computer</strong> on the Forwards page of the host's settings. With it on, the app looks the name up itself and opens the forward to the IP address it finds, so names known only in the network behind the SSH server stop working. An SSH server on this computer (<code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code> on port 22, without ProxyJump or ProxyCommand) always gets IP addresses.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../assets/changelog/v1.2.0-beta.9/resolve-forwards-locally.png"><img src="../assets/changelog/v1.2.0-beta.9/resolve-forwards-locally.png" alt="The Forwards page of a host's settings with the resolve forward host names on this computer option and its description" width="1100" height="760" loading="lazy" /></a>
+            </figure>
           </section>
           <div class="changelog-notes">
             <div>
               <h4>How to use it</h4>
               <ul>
-                <li>Nothing to do: screen sharing with a Mac uses 16-bit colour by default.</li>
-                <li>To see every colour, click <strong>full color</strong> in the screen sharing toolbar. Click <strong>16-bit color</strong> to go back.</li>
+                <li>Open the <strong>Clients</strong> tab, click <strong>Add desktop</strong>, fill in the form and click <strong>Add desktop</strong>. Click the desktop to open it.</li>
+                <li>On the first RDP connection, compare the fingerprint with the one the computer shows, then click <strong>trust and connect</strong>.</li>
+                <li>If forwards on a Mac drop the connection, open the host's settings, go to <strong>Forwards</strong>, turn on <strong>resolve forward host names on this computer</strong> and click <strong>Save</strong>.</li>
               </ul>
             </div>
             <div>
               <h4>Known limits</h4>
               <ul>
-                <li>The app converts the screen on your computer, which takes CPU time: about 77 ms per full screen on an Intel Mac.</li>
-                <li>The screenshot comes from the test build, against the test server, which shows a single colour instead of a desktop. The speed was measured against one Mac on macOS 13.7; the button and the dot pointer were tested only against the test server.</li>
+                <li>Direct connections were tested only against the test servers, not against a real Windows RDP server or a real Mac over VNC. Microsoft Entra ID sign-in is not supported.</li>
+                <li>The screenshots come from the test build in a browser, without the native title bar. The connection error was checked in automated tests against a server that imitates the macOS crash.</li>
+                <li>The app does not switch to the IP address by itself after a crash: the option is off by default. It was not tried against a real Mac.</li>
+                <li>When a Mac is the ProxyJump host, the jump connection still sends it the host name, and the option does not help there.</li>
                 <li>The limits of the previous beta still apply.</li>
               </ul>
             </div>
           </div>
-          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.8" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.9" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
         </article>
             <nav class="changelog-pager" aria-label="Older and newer releases">
               <span class="changelog-pager-newer"></span>
-              <a href="../changelog/v1.2.0-beta.7/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.7</span></a>
+              <a href="../changelog/v1.2.0-beta.8/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.8</span></a>
             </nav>
           </div>
         </div>
