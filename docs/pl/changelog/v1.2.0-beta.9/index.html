@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b0a" />
+    <meta
+      name="description"
+      content="Komputery bez serwera SSH, na przykład służbowy laptop z Windows, otwierają się teraz bezpośrednio we wbudowanych podglądach RDP i VNC. Główne okno dostaje karty Tunnels, Clients i Web, a forward, przez który Mac zrywa połączenie SSH, mówi teraz dlaczego."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:title" content="v1.2.0-beta.9: Zdalne pulpity bez SSH · Aktualności · SSH Tunnel Manager" />
+    <meta
+      property="og:description"
+      content="Komputery bez serwera SSH, na przykład służbowy laptop z Windows, otwierają się teraz bezpośrednio we wbudowanych podglądach RDP i VNC. Główne okno dostaje karty Tunnels, Clients i Web, a forward, przez który Mac zrywa połączenie SSH, mówi teraz dlaczego."
+    />
+    <meta property="og:url" content="https://justcodepl.github.io/ssh-tunnel-manager/pl/changelog/v1.2.0-beta.9/" />
+    <meta property="og:image" content="https://justcodepl.github.io/ssh-tunnel-manager/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://justcodepl.github.io/ssh-tunnel-manager/pl/changelog/v1.2.0-beta.9/" />
+    <link rel="alternate" hreflang="en" href="https://justcodepl.github.io/ssh-tunnel-manager/changelog/v1.2.0-beta.9/" />
+    <link rel="alternate" hreflang="pl" href="https://justcodepl.github.io/ssh-tunnel-manager/pl/changelog/v1.2.0-beta.9/" />
+    <link rel="alternate" hreflang="x-default" href="https://justcodepl.github.io/ssh-tunnel-manager/changelog/v1.2.0-beta.9/" />
+    <link rel="icon" type="image/png" href="../../../assets/appicon.png" />
+    <link rel="stylesheet" href="../../../styles.css?v=20261104.2" />
+    <script defer src="https://statystyki.justcode.ac/script.js" data-website-id="adb5be85-1f83-44a8-a215-6954adf36a93"></script>
+    <script defer src="https://statystyki.justcode.ac/recorder.js" data-website-id="adb5be85-1f83-44a8-a215-6954adf36a93"></script>
+    <script src="../../../changelog.js?v=20261104.3" defer></script>
+    <script src="../../../lightbox.js?v=20261103.1" defer></script>
+    <title>v1.2.0-beta.9: Zdalne pulpity bez SSH · Aktualności · SSH Tunnel Manager</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Przejdź do treści</a>
+
+    <header class="site-header">
+      <a class="brand" href="../../" aria-label="SSH Tunnel Manager — strona główna">
+        <img src="../../../assets/appicon.png" alt="" width="40" height="40" />
+        <span>SSH Tunnel <b>Manager</b></span>
+      </a>
+
+      <nav aria-label="Główna nawigacja">
+        <a href="../../features/">Funkcje</a>
+        <a href="../../#pobierz">Pobierz</a>
+        <a href="../../#wydania">Wydania</a>
+        <a href="../../#faq">FAQ</a>
+        <a href="../../compare/">Porównanie</a>
+        <a href="../../changelog/" aria-current="page">Aktualności</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="language-switch" aria-label="Wybór języka">
+          <a href="../../../changelog/v1.2.0-beta.9/" lang="en" hreflang="en">EN</a>
+          <span aria-current="page">PL</span>
+        </div>
+        <a
+          class="button button-small button-ghost github-link"
+          href="https://github.com/JustCodePL/ssh-tunnel-manager"
+          data-umami-event="github-click"
+          data-umami-event-location="header"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span class="github-mark" aria-hidden="true"></span>
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="section">
+        <div class="section-intro">
+          <p class="kicker">// SSH TUNNEL MANAGER</p>
+          <h2>Aktualności</h2>
+        </div>
+
+        <div class="changelog-layout">
+          <nav class="changelog-history" aria-label="Historia aktualizacji">
+            <a href="../../changelog/v1.2.0-beta.9/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Zdalne pulpity bez SSH</span></a>
+            <a href="../../changelog/v1.2.0-beta.8/"><span class="changelog-history-version">v1.2.0-beta.8</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Szybsze udostępnianie ekranu Maca</span></a>
+            <a href="../../changelog/v1.2.0-beta.7/"><span class="changelog-history-version">v1.2.0-beta.7</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Poprawki zawieszających się logowań: agent SSH i ProxyCommand</span></a>
+            <a href="../../changelog/v1.2.0-beta.6/"><span class="changelog-history-version">v1.2.0-beta.6</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Udostępnianie ekranu przez VNC, dla Maca za tunelem</span></a>
+            <a href="../../changelog/v1.2.0-beta.5/"><span class="changelog-history-version">v1.2.0-beta.5</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Poprawki bezpieczeństwa: klucze hosta, zapisane hasła i dowiązania</span></a>
+            <a href="../../changelog/v1.2.0-beta.4/"><span class="changelog-history-version">v1.2.0-beta.4</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Systemowy pasek tytułu na macOS</span></a>
+            <a href="../../changelog/v1.2.0-beta.3/"><span class="changelog-history-version">v1.2.0-beta.3</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Osobne okna narzędzi i nowa lista tuneli</span></a>
+            <a href="../../changelog/v1.2.0-beta.2/"><span class="changelog-history-version">v1.2.0-beta.2</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Tunel po nieudanych próbach przestaje się łączyć, a błąd widać w aplikacji</span></a>
+            <a href="../../changelog/v1.2.0-beta.1/"><span class="changelog-history-version">v1.2.0-beta.1</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Wbudowany pulpit zdalny i przyciski przy przekierowaniach</span></a>
+            <a href="../../changelog/v1.1.0/"><span class="changelog-history-version">v1.1.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Portless na macOS działa po restarcie, a aplikacja w DMG jest notaryzowana</span></a>
+            <a href="../../changelog/v1.0.36/"><span class="changelog-history-version">v1.0.36</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Pewniejszy Portless, aktualizacje i praca w tle</span></a>
+            <a href="../../changelog/v1.0.31/"><span class="changelog-history-version">v1.0.31</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Kanały aktualizacji Stable i Beta</span></a>
+            <a href="../../changelog/v1.0.30/"><span class="changelog-history-version">v1.0.30</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Więcej informacji w widokach Dockera i htop</span></a>
+            <a href="../../changelog/v1.0.29/"><span class="changelog-history-version">v1.0.29</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Podgląd zdalnego hosta na żywo</span></a>
+            <a href="../../changelog/v1.0.28/"><span class="changelog-history-version">v1.0.28</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Bezpieczniejsze ustawienia Portless i poprawione aktualizacje na Linuksie</span></a>
+            <a href="../../changelog/v1.0.27/"><span class="changelog-history-version">v1.0.27</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Uprzywilejowane porty Portless na Linuksie</span></a>
+            <a href="../../changelog/v1.0.26/"><span class="changelog-history-version">v1.0.26</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Wbudowana edycja plików przez SFTP</span></a>
+            <a href="../../changelog/v1.0.25/"><span class="changelog-history-version">v1.0.25</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Nadpisywanie nagłówka Host na przekierowaniach Portless</span></a>
+            <a href="../../changelog/v1.0.24/"><span class="changelog-history-version">v1.0.24</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Poprawione automatyczne aktualizacje na Linuksie</span></a>
+            <a href="../../changelog/v1.0.23/"><span class="changelog-history-version">v1.0.23</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Domeny .ssh-local w trybie Portless</span></a>
+            <a href="../../changelog/v1.0.22/"><span class="changelog-history-version">v1.0.22</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Przeglądarka SFTP i jednolite okna nakładkowe</span></a>
+            <a href="../../changelog/v1.0.21/"><span class="changelog-history-version">v1.0.21</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Schowek i minimalizacja w terminalu</span></a>
+            <a href="../../changelog/v1.0.20/"><span class="changelog-history-version">v1.0.20</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Nowe logo i start bez okna</span></a>
+            <a href="../../changelog/v1.0.19/"><span class="changelog-history-version">v1.0.19</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Podpisane i notaryzowane wydania na macOS</span></a>
+            <a href="../../changelog/v1.0.18/"><span class="changelog-history-version">v1.0.18</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Zapamiętany rozmiar okna i akcje zbiorcze w zasobniku</span></a>
+            <a href="../../changelog/v1.0.17/"><span class="changelog-history-version">v1.0.17</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Grupy tuneli, przypięte hosty i uporządkowany interfejs</span></a>
+            <a href="../../changelog/v1.0.16/"><span class="changelog-history-version">v1.0.16</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Dyrektywa Include w konfiguracji SSH i lepszy start</span></a>
+            <a href="../../changelog/v1.0.15/"><span class="changelog-history-version">v1.0.15</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Czytelniejsze błędy połączenia przez ProxyCommand</span></a>
+            <a href="../../changelog/v1.0.14/"><span class="changelog-history-version">v1.0.14</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Interaktywny terminal SSH</span></a>
+            <a href="../../changelog/v1.0.13/"><span class="changelog-history-version">v1.0.13</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Nowy interfejs w stylu cyberpunk</span></a>
+            <a href="../../changelog/v1.0.12/"><span class="changelog-history-version">v1.0.12</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Poprawiona obsługa zasobnika na Windows</span></a>
+            <a href="../../changelog/v1.0.11/"><span class="changelog-history-version">v1.0.11</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Naprawione ikony menu w zasobniku na Windows</span></a>
+            <a href="../../changelog/v1.0.10/"><span class="changelog-history-version">v1.0.10</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Naprawiona ikona w zasobniku na Windows</span></a>
+            <a href="../../changelog/v1.0.9/"><span class="changelog-history-version">v1.0.9</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Aktualizacje na Windows z podniesieniem uprawnień</span></a>
+            <a href="../../changelog/v1.0.8/"><span class="changelog-history-version">v1.0.8</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Szybszy błąd DNS i prostsza ikona w zasobniku na Windows</span></a>
+            <a href="../../changelog/v1.0.7/"><span class="changelog-history-version">v1.0.7</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Aktualizacje na macOS przez DMG</span></a>
+            <a href="../../changelog/v1.0.6/"><span class="changelog-history-version">v1.0.6</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Logi tuneli i bezpieczniejsza obsługa nieudanego uwierzytelniania</span></a>
+            <a href="../../changelog/v1.0.5/"><span class="changelog-history-version">v1.0.5</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Poprawiony start zasobnika na macOS</span></a>
+            <a href="../../changelog/v1.0.4/"><span class="changelog-history-version">v1.0.4</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Poprawka awarii AppKit na macOS</span></a>
+            <a href="../../changelog/v1.0.3/"><span class="changelog-history-version">v1.0.3</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Obsługa Maców z procesorem Intel</span></a>
+            <a href="../../changelog/v1.0.2/"><span class="changelog-history-version">v1.0.2</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Instalator DMG na macOS</span></a>
+            <a href="../../changelog/v1.0.1/"><span class="changelog-history-version">v1.0.1</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Poprawione sprawdzanie aktualizacji i budowanie wydań</span></a>
+            <a href="../../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Pierwsze publiczne wydanie</span></a>
+          </nav>
+          <div class="changelog-content">
+        <article class="changelog-entry" id="v1.2.0-beta.9">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="../../changelog/v1.2.0-beta.9/">v1.2.0-beta.9</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-01">1 grudnia 2026</time></p>
+            <h3>Zdalne pulpity bez SSH</h3>
+            <p>Komputery bez serwera SSH, na przykład służbowy laptop z Windows, otwierają się teraz bezpośrednio we wbudowanych podglądach RDP i VNC. Główne okno dostaje karty Tunnels, Clients i Web, a forward, przez który Mac zrywa połączenie SSH, mówi teraz dlaczego.</p>
+          </header>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Karty Tunnels, Clients i Web</h4>
+              <p>Główne okno ma trzy karty i otwiera się na ostatnio używanej. <strong>Tunnels</strong> to lista hostów SSH, jak dotąd. <strong>Clients</strong> pokazuje wszystko, do czego można się podłączyć: zdalne pulpity bez SSH, forwardy RDP, VNC i SSH oraz sesje każdego hosta, pogrupowane, z przypiętymi na początku. Jedno kliknięcie w razie potrzeby łączy tunel i otwiera podgląd. <strong>Web</strong> pokazuje forwardy portless i otwiera je w przeglądarce. Po otwarciu karty Clients i po kliknięciu <strong>Check connections</strong> aplikacja przez 2 sekundy próbuje zwykłego połączenia TCP z każdym pulpitem: zielona kropka odpowiada, szara nie. Tylko otwiera i zamyka połączenie TCP, bez logowania się.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../../assets/changelog/v1.2.0-beta.9/clients-tab.png"><img src="../../../assets/changelog/v1.2.0-beta.9/clients-tab.png" alt="Karta Clients głównego okna z terminalami oraz forwardami RDP, VNC i SSH w grupach Production, Staging i No group, a także dwoma pulpitami bez SSH, living-room-mac i work-laptop, oznaczonymi direct i zieloną kropką" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Dodawanie pulpitu bez SSH</h4>
+              <p><strong>Add desktop</strong> na karcie Clients pyta o nazwę, RDP albo VNC, adres i port, a opcjonalnie o grupę, zapisany login, schowek, kolor i przypięcie. Pulpit jest zapisywany jako linie komentarza w sekcji konfiguracji SSH, którą ssh pomija, i pojawia się też w zasobniku, w eksporcie i w imporcie. Loginy, certyfikaty i ustawienia zostają w aplikacji i przechodzą razem ze zmianą nazwy. VNC nie szyfruje połączenia: formularz to mówi, a adres spoza sieci prywatnych wymaga potwierdzenia przed połączeniem.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../../assets/changelog/v1.2.0-beta.9/desktop-form.png"><img src="../../../assets/changelog/v1.2.0-beta.9/desktop-form.png" alt="Formularz New remote desktop nad kartą Clients, z nazwą work-laptop, protokołem RDP, adresem 127.0.0.1, portem, polami grupy, zapisanego loginu, schowka, koloru i przypięcia oraz przyciskiem Add desktop" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Potwierdzenie certyfikatu nowego komputera RDP</h4>
+              <p>Bez SSH nic nie sprawdziło, kto odpowiada pod tym adresem. Dlatego pierwsze połączenie RDP z pulpitem pokazuje odcisk SHA-256 certyfikatu komputera i wysyła hasło dopiero po kliknięciu <strong>trust and connect</strong>. <a href="../../features/#direct-desktops">Strona Funkcje</a> podaje polecenie PowerShell, które wypisuje ten odcisk w Windows. Logowanie używa NTLM, dla kont lokalnych i domenowych.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../../assets/changelog/v1.2.0-beta.9/rdp-certificate.png"><img src="../../../assets/changelog/v1.2.0-beta.9/rdp-certificate.png" alt="Okno RDP dla work-laptop z prośbą o sprawdzenie komputera przed wysłaniem hasła, z odciskiem SHA-256 i przyciskami trust and connect oraz cancel" width="900" height="640" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Forwardy, które zrywają połączenie SSH z Makiem</h4>
+              <p>Serwer SSH w macOS 27.0.1 ulega awarii, gdy forward prowadzi do nazwy hosta zamiast adresu IP, i zrywa całe połączenie SSH (<a href="https://github.com/JustCodePL/ssh-tunnel-manager/issues/76">#76</a>). Gdy połączenie zamyka się w trakcie otwierania forwardu, RDP, VNC, terminal i pliki przez ten forward, a dla forwardów lokalnych i portless log tunelu, mówią teraz, że serwer SSH zamknął połączenie podczas otwierania forwardu do <code>host:port</code>. Przy nazwie hosta komunikat wskazuje błąd macOS i dwa obejścia: użyć adresu IP albo włączyć nową opcję <strong>resolve forward host names on this computer</strong> na stronie Forwards w ustawieniach hosta. Po jej włączeniu aplikacja sama tłumaczy nazwę i otwiera forward na znaleziony adres IP, więc przestają działać nazwy znane tylko w sieci za serwerem SSH. Serwer SSH na tym komputerze (<code>localhost</code>, <code>127.0.0.1</code> lub <code>::1</code> na porcie 22, bez ProxyJump i ProxyCommand) zawsze dostaje adresy IP.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../../assets/changelog/v1.2.0-beta.9/resolve-forwards-locally.png"><img src="../../../assets/changelog/v1.2.0-beta.9/resolve-forwards-locally.png" alt="Strona Forwards w ustawieniach hosta z opcją resolve forward host names on this computer i jej opisem" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>Jak z tego korzystać</h4>
+              <ul>
+                <li>Otwórz kartę <strong>Clients</strong>, kliknij <strong>Add desktop</strong>, wypełnij formularz i kliknij <strong>Add desktop</strong>. Kliknij pulpit, aby go otworzyć.</li>
+                <li>Przy pierwszym połączeniu RDP porównaj odcisk z tym, który pokazuje komputer, i kliknij <strong>trust and connect</strong>.</li>
+                <li>Jeśli forwardy na Macu zrywają połączenie, otwórz ustawienia hosta, przejdź do <strong>Forwards</strong>, włącz <strong>resolve forward host names on this computer</strong> i kliknij <strong>Save</strong>.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Znane ograniczenia</h4>
+              <ul>
+                <li>Połączenia bezpośrednie były testowane tylko z serwerami testowymi, nie z prawdziwym serwerem RDP w Windows ani z prawdziwym Makiem przez VNC. Logowanie przez Microsoft Entra ID nie jest obsługiwane.</li>
+                <li>Zrzuty ekranu pochodzą z wersji testowej w przeglądarce, bez natywnego paska tytułu. Komunikat o zerwanym połączeniu sprawdzono w testach automatycznych z serwerem, który naśladuje awarię macOS.</li>
+                <li>Aplikacja nie przechodzi sama na adres IP po awarii: opcja jest domyślnie wyłączona. Nie była sprawdzana z prawdziwym Makiem.</li>
+                <li>Gdy Mac jest hostem ProxyJump, połączenie przez niego nadal wysyła mu nazwę hosta i opcja tam nie pomaga.</li>
+                <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.9" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+        </article>
+            <nav class="changelog-pager" aria-label="Starsze i nowsze wydania">
+              <span class="changelog-pager-newer"></span>
+              <a href="../../changelog/v1.2.0-beta.8/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.8</span></a>
+            </nav>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="../../">
+        <img src="../../../assets/appicon.png" alt="" width="34" height="34" />
+        <span>SSH Tunnel <b>Manager</b></span>
+      </a>
+      <p>Open source · Licencja MIT · © 2026 JustCode</p>
+      <div>
+        <a href="https://github.com/JustCodePL/ssh-tunnel-manager" data-umami-event="github-click" data-umami-event-location="footer">GitHub</a>
+        <a data-umami-event="github-click" data-umami-event-location="footer" href="https://github.com/JustCodePL/ssh-tunnel-manager/releases">Wydania</a>
+        <a href="../../features/">Funkcje</a>
+        <a href="../../compare/">Co wybrać</a>
+        <a href="mailto:kontakt.justcode@gmail.com">Kontakt</a>
+      </div>
+    </footer>
+  </body>
+</html>

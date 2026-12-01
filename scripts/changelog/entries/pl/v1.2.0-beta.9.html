@@ -1,0 +1,64 @@
+<article class="changelog-entry" id="v1.2.0-beta.9">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.9/">v1.2.0-beta.9</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-01">1 grudnia 2026</time></p>
+            <h3>Zdalne pulpity bez SSH</h3>
+            <p>Komputery bez serwera SSH, na przykład służbowy laptop z Windows, otwierają się teraz bezpośrednio we wbudowanych podglądach RDP i VNC. Główne okno dostaje karty Tunnels, Clients i Web, a forward, przez który Mac zrywa połączenie SSH, mówi teraz dlaczego.</p>
+          </header>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Karty Tunnels, Clients i Web</h4>
+              <p>Główne okno ma trzy karty i otwiera się na ostatnio używanej. <strong>Tunnels</strong> to lista hostów SSH, jak dotąd. <strong>Clients</strong> pokazuje wszystko, do czego można się podłączyć: zdalne pulpity bez SSH, forwardy RDP, VNC i SSH oraz sesje każdego hosta, pogrupowane, z przypiętymi na początku. Jedno kliknięcie w razie potrzeby łączy tunel i otwiera podgląd. <strong>Web</strong> pokazuje forwardy portless i otwiera je w przeglądarce. Po otwarciu karty Clients i po kliknięciu <strong>Check connections</strong> aplikacja przez 2 sekundy próbuje zwykłego połączenia TCP z każdym pulpitem: zielona kropka odpowiada, szara nie. Tylko otwiera i zamyka połączenie TCP, bez logowania się.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.9/clients-tab.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.9/clients-tab.png" alt="Karta Clients głównego okna z terminalami oraz forwardami RDP, VNC i SSH w grupach Production, Staging i No group, a także dwoma pulpitami bez SSH, living-room-mac i work-laptop, oznaczonymi direct i zieloną kropką" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Dodawanie pulpitu bez SSH</h4>
+              <p><strong>Add desktop</strong> na karcie Clients pyta o nazwę, RDP albo VNC, adres i port, a opcjonalnie o grupę, zapisany login, schowek, kolor i przypięcie. Pulpit jest zapisywany jako linie komentarza w sekcji konfiguracji SSH, którą ssh pomija, i pojawia się też w zasobniku, w eksporcie i w imporcie. Loginy, certyfikaty i ustawienia zostają w aplikacji i przechodzą razem ze zmianą nazwy. VNC nie szyfruje połączenia: formularz to mówi, a adres spoza sieci prywatnych wymaga potwierdzenia przed połączeniem.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.9/desktop-form.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.9/desktop-form.png" alt="Formularz New remote desktop nad kartą Clients, z nazwą work-laptop, protokołem RDP, adresem 127.0.0.1, portem, polami grupy, zapisanego loginu, schowka, koloru i przypięcia oraz przyciskiem Add desktop" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Potwierdzenie certyfikatu nowego komputera RDP</h4>
+              <p>Bez SSH nic nie sprawdziło, kto odpowiada pod tym adresem. Dlatego pierwsze połączenie RDP z pulpitem pokazuje odcisk SHA-256 certyfikatu komputera i wysyła hasło dopiero po kliknięciu <strong>trust and connect</strong>. <a href="@HOME@/features/#direct-desktops">Strona Funkcje</a> podaje polecenie PowerShell, które wypisuje ten odcisk w Windows. Logowanie używa NTLM, dla kont lokalnych i domenowych.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.9/rdp-certificate.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.9/rdp-certificate.png" alt="Okno RDP dla work-laptop z prośbą o sprawdzenie komputera przed wysłaniem hasła, z odciskiem SHA-256 i przyciskami trust and connect oraz cancel" width="900" height="640" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Forwardy, które zrywają połączenie SSH z Makiem</h4>
+              <p>Serwer SSH w macOS 27.0.1 ulega awarii, gdy forward prowadzi do nazwy hosta zamiast adresu IP, i zrywa całe połączenie SSH (<a href="https://github.com/JustCodePL/ssh-tunnel-manager/issues/76">#76</a>). Gdy połączenie zamyka się w trakcie otwierania forwardu, RDP, VNC, terminal i pliki przez ten forward, a dla forwardów lokalnych i portless log tunelu, mówią teraz, że serwer SSH zamknął połączenie podczas otwierania forwardu do <code>host:port</code>. Przy nazwie hosta komunikat wskazuje błąd macOS i dwa obejścia: użyć adresu IP albo włączyć nową opcję <strong>resolve forward host names on this computer</strong> na stronie Forwards w ustawieniach hosta. Po jej włączeniu aplikacja sama tłumaczy nazwę i otwiera forward na znaleziony adres IP, więc przestają działać nazwy znane tylko w sieci za serwerem SSH. Serwer SSH na tym komputerze (<code>localhost</code>, <code>127.0.0.1</code> lub <code>::1</code> na porcie 22, bez ProxyJump i ProxyCommand) zawsze dostaje adresy IP.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.9/resolve-forwards-locally.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.9/resolve-forwards-locally.png" alt="Strona Forwards w ustawieniach hosta z opcją resolve forward host names on this computer i jej opisem" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>Jak z tego korzystać</h4>
+              <ul>
+                <li>Otwórz kartę <strong>Clients</strong>, kliknij <strong>Add desktop</strong>, wypełnij formularz i kliknij <strong>Add desktop</strong>. Kliknij pulpit, aby go otworzyć.</li>
+                <li>Przy pierwszym połączeniu RDP porównaj odcisk z tym, który pokazuje komputer, i kliknij <strong>trust and connect</strong>.</li>
+                <li>Jeśli forwardy na Macu zrywają połączenie, otwórz ustawienia hosta, przejdź do <strong>Forwards</strong>, włącz <strong>resolve forward host names on this computer</strong> i kliknij <strong>Save</strong>.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Znane ograniczenia</h4>
+              <ul>
+                <li>Połączenia bezpośrednie były testowane tylko z serwerami testowymi, nie z prawdziwym serwerem RDP w Windows ani z prawdziwym Makiem przez VNC. Logowanie przez Microsoft Entra ID nie jest obsługiwane.</li>
+                <li>Zrzuty ekranu pochodzą z wersji testowej w przeglądarce, bez natywnego paska tytułu. Komunikat o zerwanym połączeniu sprawdzono w testach automatycznych z serwerem, który naśladuje awarię macOS.</li>
+                <li>Aplikacja nie przechodzi sama na adres IP po awarii: opcja jest domyślnie wyłączona. Nie była sprawdzana z prawdziwym Makiem.</li>
+                <li>Gdy Mac jest hostem ProxyJump, połączenie przez niego nadal wysyła mu nazwę hosta i opcja tam nie pomaga.</li>
+                <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.9" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+        </article>
