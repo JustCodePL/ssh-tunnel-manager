@@ -64,3 +64,27 @@ func TestValidatePortlessSuffix(t *testing.T) {
 		}
 	}
 }
+
+func TestRDPDialErrorIsKeptPerTarget(t *testing.T) {
+	app := newTestApp(t, demoTunnel("mac", "", rdpForward("win-host.example", 13389)))
+	target := ForwardTarget{RemoteHost: "win-host.example", RemotePort: 3389}
+	key := forwardStateKey("mac", target)
+
+	if got, err := app.RDPDialError("mac", target); err != nil || got != "" {
+		t.Fatalf("before any attempt: %q, %v", got, err)
+	}
+	app.setRDPDialError(key, "the SSH server closed the connection while opening the forward to win-host.example:3389")
+	if got, _ := app.RDPDialError("mac", target); got == "" {
+		t.Fatal("the recorded reason is not returned")
+	}
+	if got, _ := app.RDPDialError("mac", ForwardTarget{}); got != "" {
+		t.Fatalf("the host's own RDP server got the forward's reason: %q", got)
+	}
+	app.setRDPDialError(key, "")
+	if got, _ := app.RDPDialError("mac", target); got != "" {
+		t.Fatalf("after clearing: %q", got)
+	}
+	if _, err := app.RDPDialError("mac", ForwardTarget{RemoteHost: "elsewhere", RemotePort: 3389}); err == nil {
+		t.Fatal("a target that is no forward of the host must be refused")
+	}
+}

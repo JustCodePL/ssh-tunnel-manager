@@ -38,6 +38,27 @@ type Server struct {
 
 	mu    sync.Mutex
 	conns map[*ssh.ServerConn]struct{}
+	// closeOnHostNames makes a forward to a host name close the whole SSH
+	// connection, as macOS sshd does when its session process crashes.
+	closeOnHostNames bool
+	// forwardHosts lists the target hosts of the forwards opened so far.
+	forwardHosts []string
+}
+
+// CloseOnHostNames makes a forward to a host name, rather than an IP address,
+// close the SSH connection instead of being answered, like macOS sshd.
+func (s *Server) CloseOnHostNames(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closeOnHostNames = on
+}
+
+// ForwardHosts returns the target hosts of the forwards requested so far, in
+// order.
+func (s *Server) ForwardHosts() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.forwardHosts...)
 }
 
 // New starts a server that accepts the given public key.
@@ -129,7 +150,7 @@ func (s *Server) serve(raw net.Conn) {
 		case "session":
 			go s.session(newChannel)
 		case "direct-tcpip":
-			go s.directTCPIP(newChannel)
+			go s.directTCPIP(conn, newChannel)
 		default:
 			_ = newChannel.Reject(ssh.UnknownChannelType, "unsupported")
 		}
@@ -228,7 +249,7 @@ func (s *Server) relayToSelf(channel ssh.Channel) {
 	_, _ = io.Copy(channel, conn)
 }
 
-func (s *Server) directTCPIP(newChannel ssh.NewChannel) {
+func (s *Server) directTCPIP(conn *ssh.ServerConn, newChannel ssh.NewChannel) {
 	var target struct {
 		Host       string
 		Port       uint32
@@ -237,6 +258,14 @@ func (s *Server) directTCPIP(newChannel ssh.NewChannel) {
 	}
 	if err := ssh.Unmarshal(newChannel.ExtraData(), &target); err != nil {
 		_ = newChannel.Reject(ssh.ConnectionFailed, "bad target")
+		return
+	}
+	s.mu.Lock()
+	s.forwardHosts = append(s.forwardHosts, target.Host)
+	closeConn := s.closeOnHostNames && net.ParseIP(target.Host) == nil
+	s.mu.Unlock()
+	if closeConn {
+		_ = conn.Close()
 		return
 	}
 	// No VNC server runs on the hosts themselves, so screen sharing is detected

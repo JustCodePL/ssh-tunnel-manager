@@ -32,6 +32,8 @@ export interface TunnelConfig {
   pinned?: boolean;
   rdpPort?: number;
   portlessSuffix?: string;
+  // Resolve forward host names on this computer instead of on the SSH server.
+  resolveForwardsLocally?: boolean;
   sourceFile?: string;
   sourceFileLabel?: string;
 }

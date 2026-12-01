@@ -407,6 +407,35 @@ test.describe("tunnel settings", () => {
     await expect(other.getByText("Saved", { exact: true })).toBeVisible();
   });
 
+  test("forward host names can be resolved on this computer, with a description of when", async ({ page, context }) => {
+    await openMain(page);
+    await expand(page, "prod-db");
+    const own = await toolWindow(context, () => tunnel(page, "prod-db").getByTestId("tunnel-settings").click());
+    await own.getByTestId("tunnel-forwards").click();
+    const option = own.getByTestId("resolve-forwards-locally");
+    const hint = own.getByTestId("resolve-forwards-locally-hint");
+    await expect(option).toContainText("resolve forward host names on this computer");
+    await expect(hint).toContainText("SSH server is a Mac");
+    await expect(hint).toContainText("names known only in the network behind the SSH server");
+    // The scenario's SSH server listens on loopback, but not on port 22, so it
+    // may be a VM or another tunnel's forward and keeps resolving on the server.
+    await expect(hint).not.toContainText("always resolved here");
+    await expect(option.locator(".hacker-check")).not.toHaveClass(/checked/);
+    await expect(option).toHaveAttribute("aria-checked", "false");
+
+    await option.click();
+    await expect(option).toHaveAttribute("aria-checked", "true");
+    await own.getByTestId("tunnel-save").click();
+    await expect(own.getByText("Saved", { exact: true })).toBeVisible();
+    await own.reload();
+    await own.getByTestId("tunnel-forwards").click();
+    await expect(own.getByTestId("resolve-forwards-locally").locator(".hacker-check")).toHaveClass(/checked/);
+
+    await own.getByTestId("resolve-forwards-locally").click();
+    await own.getByTestId("tunnel-save").click();
+    await expect(own.getByText("Saved", { exact: true })).toBeVisible();
+  });
+
   test("what a tunnel's settings save shows in the main window at once", async ({ page, context }) => {
     await openMain(page);
     const row = tunnel(page, "laptop").locator(".row");

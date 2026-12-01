@@ -45,7 +45,21 @@ type HostEntry struct {
 	RDPPort      int // non-default RDP port; 0 means the standard port
 	// PortlessSuffix is the shared end of this host's Portless domains, before the TLD.
 	PortlessSuffix string
-	SourceFile     string // absolute path to the file this entry was parsed from
+	// ResolveForwardsLocally makes the app resolve forward host names itself
+	// and open each forward to the address it found.
+	ResolveForwardsLocally bool
+	SourceFile             string // absolute path to the file this entry was parsed from
+}
+
+// hostMeta holds the host-level stm comments read before a Host line.
+type hostMeta struct {
+	group                  string
+	color                  string
+	autoConnect            bool
+	pinned                 bool
+	rdpPort                int
+	portlessSuffix         string
+	resolveForwardsLocally bool
 }
 
 // ParseFile reads an SSH config file and returns host entries for all
@@ -147,12 +161,8 @@ func parseFileWithVisited(path string, visited map[string]bool) ([]HostEntry, er
 func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 	var entries []HostEntry
 	var current *HostEntry
-	var metaGroup string
-	var metaColor string
-	var metaAutoConnect bool
-	var metaPinned bool
-	var metaRDPPort int
-	var metaPortlessSuffix string
+	// meta collects the host-level stm comments written above a Host line.
+	var meta hostMeta
 	var pendingFwdPortless bool
 	var pendingFwdDomain string
 	var pendingFwdExposePort int
@@ -186,12 +196,7 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 			}
 			inSection = true
 			inMatch = false
-			metaGroup = ""
-			metaColor = ""
-			metaAutoConnect = false
-			metaPinned = false
-			metaRDPPort = 0
-			metaPortlessSuffix = ""
+			meta = hostMeta{}
 			resetPendingForward()
 			continue
 		}
@@ -212,20 +217,22 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 			key, val := parseMetaComment(trimmed)
 			switch key {
 			case "group":
-				metaGroup = val
+				meta.group = val
 			case "color":
-				metaColor = val
+				meta.color = val
 			case "autoconnect":
-				metaAutoConnect = val == "true"
+				meta.autoConnect = val == "true"
 			case "pinned":
-				metaPinned = val == "true"
+				meta.pinned = val == "true"
 			case "portless-suffix":
-				metaPortlessSuffix = val
+				meta.portlessSuffix = val
 			case "rdp-port":
-				metaRDPPort = 0
+				meta.rdpPort = 0
 				if n, err := strconv.Atoi(val); err == nil && n >= 1 && n <= 65535 {
-					metaRDPPort = n
+					meta.rdpPort = n
 				}
+			case "resolve-forwards-locally":
+				meta.resolveForwardsLocally = val == "true"
 			case "forward-portless":
 				pendingFwdPortless = val == "true"
 			case "forward-domain":
@@ -262,12 +269,7 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 				current = nil
 			}
 			inMatch = true
-			metaGroup = ""
-			metaColor = ""
-			metaAutoConnect = false
-			metaPinned = false
-			metaRDPPort = 0
-			metaPortlessSuffix = ""
+			meta = hostMeta{}
 			continue
 		}
 
@@ -281,32 +283,23 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 
 			if isWildcard(alias) {
 				current = nil
-				metaGroup = ""
-				metaColor = ""
-				metaAutoConnect = false
-				metaPinned = false
-				metaRDPPort = 0
-				metaPortlessSuffix = ""
+				meta = hostMeta{}
 				resetPendingForward()
 				continue
 			}
 
 			current = &HostEntry{
-				Alias:          alias,
-				Port:           22,
-				Color:          metaColor,
-				Group:          metaGroup,
-				AutoConnect:    metaAutoConnect,
-				Pinned:         metaPinned,
-				RDPPort:        metaRDPPort,
-				PortlessSuffix: metaPortlessSuffix,
+				Alias:                  alias,
+				Port:                   22,
+				Color:                  meta.color,
+				Group:                  meta.group,
+				AutoConnect:            meta.autoConnect,
+				Pinned:                 meta.pinned,
+				RDPPort:                meta.rdpPort,
+				PortlessSuffix:         meta.portlessSuffix,
+				ResolveForwardsLocally: meta.resolveForwardsLocally,
 			}
-			metaGroup = ""
-			metaColor = ""
-			metaAutoConnect = false
-			metaPinned = false
-			metaRDPPort = 0
-			metaPortlessSuffix = ""
+			meta = hostMeta{}
 			resetPendingForward()
 			continue
 		}
@@ -315,12 +308,7 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 			// Reset pending metadata if we see a non-comment, non-Host line
 			// while not in a Host block
 			if current == nil && !strings.HasPrefix(trimmed, "#") && trimmed != "" {
-				metaGroup = ""
-				metaColor = ""
-				metaAutoConnect = false
-				metaPinned = false
-				metaRDPPort = 0
-				metaPortlessSuffix = ""
+				meta = hostMeta{}
 			}
 			continue
 		}
@@ -407,6 +395,9 @@ func RenderHostBlock(e HostEntry) string {
 	}
 	if e.PortlessSuffix != "" {
 		fmt.Fprintf(&b, "# stm:portless-suffix=%s\n", e.PortlessSuffix)
+	}
+	if e.ResolveForwardsLocally {
+		b.WriteString("# stm:resolve-forwards-locally=true\n")
 	}
 
 	fmt.Fprintf(&b, "Host %s\n", e.Alias)

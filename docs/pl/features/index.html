@@ -127,6 +127,7 @@ Host staging
             <span class="feature-number">02</span>
             <h3 id="local-forwarding-title">Wiele portów, jeden tunel</h3>
             <p>Jeden tunel może mapować dowolnie wiele lokalnych portów na zdalne hosty. Adres <code>127.0.0.1:port</code> skopiujesz jednym kliknięciem z karty tunelu albo z menu w zasobniku.</p>
+            <p>Nazwę hosta w przekierowaniu tłumaczy serwer SSH. Wbudowany serwer SSH w macOS (zaobserwowane w macOS 27) pada przy przekierowaniu na nazwę hosta i zrywa całe połączenie, a adres IP działa; aplikacja mówi wtedy, że serwer zamknął połączenie przy otwieraniu przekierowania. Dla takiego hosta włącz na stronie Forwards w jego ustawieniach opcję <em>resolve forward host names on this computer</em> (tłumacz nazwy przekierowań na tym komputerze): aplikacja sama tłumaczy nazwę i otwiera przekierowanie na znaleziony adres, więc nazwa znana tylko w sieci za serwerem SSH przestaje działać. Gdy serwerem SSH jest ten komputer, czyli <code>localhost</code>, <code>127.0.0.1</code> albo <code>::1</code> na porcie 22, bez hosta pośredniczącego ani ProxyCommand, nazwy są zawsze tłumaczone tutaj.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../../assets/screenshots/forwards-form.png" alt="Edytor przekierowań: lokalny port 15432 na localhost:5432" width="900" height="660" loading="lazy" />

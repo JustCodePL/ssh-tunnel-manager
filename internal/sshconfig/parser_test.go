@@ -897,6 +897,20 @@ func TestRDPPortInvalidValuesAreIgnored(t *testing.T) {
 	}
 }
 
+func TestResolveForwardsLocallyRoundTrip(t *testing.T) {
+	rendered := RenderHostBlock(HostEntry{Alias: "mac", HostName: "mac.example", Port: 22, ResolveForwardsLocally: true})
+	if !strings.Contains(rendered, "# stm:resolve-forwards-locally=true\nHost mac\n") {
+		t.Fatalf("rendered block lacks the option before its Host line:\n%s", rendered)
+	}
+	entries := parseRDPPortConfig(t, rendered+"\nHost other\n    HostName b\n")
+	if len(entries) != 2 || !entries[0].ResolveForwardsLocally || entries[1].ResolveForwardsLocally {
+		t.Fatalf("entries = %+v", entries)
+	}
+	if strings.Contains(RenderHostBlock(HostEntry{Alias: "mac", Port: 22}), "resolve-forwards-locally") {
+		t.Fatal("the option is written only when it is on")
+	}
+}
+
 func TestForwardProtocolRoundTrip(t *testing.T) {
 	rendered := RenderHostBlock(HostEntry{Alias: "bastion", Port: 22, PortForwards: []PortForwardEntry{
 		{LocalPort: 13389, RemoteHost: "10.0.0.5", RemotePort: 8080, Protocol: "rdp"},

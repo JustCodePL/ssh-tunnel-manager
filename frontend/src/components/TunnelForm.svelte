@@ -4,6 +4,7 @@
   import { addTunnel, updateTunnel, tunnels, groups, includedConfigFiles } from "../stores/tunnels";
   import Select from "./Select.svelte";
   import Combobox from "./Combobox.svelte";
+  import { isLocalSSHServer } from "../lib/hosts";
   import { domainWithSuffix, domainWithoutSuffix, effectiveForwardProtocol, normalizePortlessSuffix, preparePortForwardsForSave } from "../lib/portForwards";
   import { createEventDispatcher, onMount } from "svelte";
   import { createEventScope } from "../lib/runtime";
@@ -28,6 +29,7 @@
   let port = tunnel?.port ?? 22;
   let group = tunnel?.group ?? initialGroup;
   let autoConnect = tunnel?.autoConnect ?? false;
+  let resolveForwardsLocally = tunnel?.resolveForwardsLocally ?? false;
   let tunnelColor = tunnel?.color ?? "";
   let proxyCommand = tunnel?.proxyCommand ?? "";
   let proxyJump = tunnel?.proxyJump ?? "";
@@ -52,6 +54,9 @@
     domain: domainWithoutSuffix(pf.domain, tunnel?.portlessSuffix ?? ""),
   }));
   $: activeSuffix = normalizePortlessSuffix(portlessSuffix);
+  // An SSH server on this computer resolves names like this computer does, so
+  // the app always resolves them itself (macOS sshd crashes doing it).
+  $: sshServerIsLocal = isLocalSSHServer({ host, port, proxyJump, proxyCommand });
   let showAdvanced = !!(tunnel?.proxyCommand || tunnel?.proxyJump || tunnel?.rdpPort);
   let hasIncludeOptions = false;
   let minimized = false;
@@ -273,6 +278,7 @@
       pinned: tunnel ? pinned : undefined,
       rdpPort: rdpPortValue || undefined,
       portlessSuffix: activeSuffix || undefined,
+      resolveForwardsLocally: resolveForwardsLocally || undefined,
     };
     if (hasIncludeOptions && selectedConfigFile) {
       cfg.sourceFile = selectedConfigFile;
@@ -544,6 +550,16 @@
         <button type="button" class="add-forward-btn" on:click={addPortForward}>
           + add port forwarding
         </button>
+        <button type="button" class="checkbox-label resolve-label" role="checkbox" aria-checked={resolveForwardsLocally} aria-describedby="resolve-forwards-locally-hint" data-testid="resolve-forwards-locally" on:click={() => (resolveForwardsLocally = !resolveForwardsLocally)}>
+          <span class="hacker-check" class:checked={resolveForwardsLocally}>
+            {#if resolveForwardsLocally}<span class="check-mark">■</span>{:else}<span class="check-empty">□</span>{/if}
+          </span>
+          <span class="checkbox-text" class:active={resolveForwardsLocally}>resolve forward host names on this computer</span>
+        </button>
+        <p class="hint" id="resolve-forwards-locally-hint" data-testid="resolve-forwards-locally-hint">
+          turn on if the SSH server is a Mac and forwards to host names drop the connection. names are then resolved on this computer, not on the SSH server, so names known only in the network behind the SSH server stop working.
+          {#if sshServerIsLocal && !resolveForwardsLocally}this host's SSH server is on this computer, so its forward names are always resolved here.{/if}
+        </p>
       </div>
 
       <div class="field">
@@ -917,6 +933,7 @@
     border-left: 1px solid var(--border);
   }
 
+  .resolve-label { margin-top: 10px; background: none; border: 0; padding: 0; font: inherit; text-align: left; }
   .hint { font-size: 11.5px; color: var(--muted); margin: 0; font-family: var(--ui); }
 
   .checkbox-label {
