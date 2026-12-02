@@ -577,6 +577,19 @@ const dfOutput = `Filesystem     1-blocks      Used Available Capacity Mounted o
 /dev/sdb1   500000000000 450000000000 50000000000      90% /data
 `
 
+// darwinDf is `df -P -k` on macOS: 1024-byte blocks, APFS helper volumes,
+// devfs and an automounter map whose name has a space.
+const darwinDf = `Filesystem     1024-blocks     Used Available Capacity  Mounted on
+/dev/disk3s1s1   971350180  9632112 586130036     2%    /
+devfs                  205      205         0   100%    /dev
+/dev/disk3s6     971350180  4194324 586130036     1%    /System/Volumes/VM
+/dev/disk3s2     971350180  6331596 586130036     2%    /System/Volumes/Preboot
+/dev/disk3s4     971350180     3528 586130036     1%    /System/Volumes/Update
+/dev/disk3s5     971350180 362947272 586130036    39%    /System/Volumes/Data
+map auto_home            0        0         0   100%    /System/Volumes/Data/home
+/dev/disk5s1      30298176  1024000  29274176     4%    /Volumes/Backup Disk
+`
+
 const dockerPS = `{"ID":"aaa111","Names":"db","Image":"postgres:16","Status":"Up 9 days (healthy)","State":"running","Ports":"5432/tcp"}
 {"ID":"bbb222","Names":"web","Image":"nginx:1.27","Status":"Up 9 days","State":"running","Ports":"0.0.0.0:8080->80/tcp"}
 {"ID":"ccc333","Names":"worker","Image":"app:1","Status":"Exited (0) 2 days ago","State":"exited","Ports":""}
@@ -629,6 +642,12 @@ func (s *Server) respond(command string) (string, uint32) {
 		return procStat + "@@@\n" + procStat + "@@@\n" + procMeminfo + "@@@\n0.42 0.38 0.31 1/100 1234\n@@@\n1234567.00 100.00\n@@@\n" + psOutput, 0
 	case strings.Contains(command, "/proc/stat"):
 		return procStat + "---\n" + procMeminfo, 0
+	case strings.HasPrefix(command, "df -P -B1") && osName != "Linux":
+		return "df: illegal option -- B\nusage: df [-b | -H | -h | -k | -m | -g | -P] [-ailn] [-T type] [-t] [filesystem ...]\n", 1
+	case strings.HasPrefix(command, "df -P -k") && osName == "Darwin":
+		return darwinDf, 0
+	case strings.HasPrefix(command, "df -P -k") && osName != "Linux":
+		return "df: unknown option\n", 1
 	case strings.HasPrefix(command, "df "):
 		return dfOutput, 0
 	case strings.HasPrefix(command, "docker ps"):

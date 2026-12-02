@@ -247,7 +247,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
           <div class="feature-detail-copy">
             <span class="feature-number">13</span>
             <h3 id="resources-title">Użycie CPU, RAM i dysku</h3>
-            <p>Połączone hosty pokazują bieżące użycie CPU i RAM po rozwinięciu, a jeśli chcesz, także w wierszu. Aplikacja odczytuje je z serwerów z Linuxem i macOS; przy innych systemach panel ich nie pokazuje. Okno Disk pokazuje zamontowane systemy plików i ich zapełnienie. Częstotliwość odświeżania ustawiasz dla całej aplikacji albo dla jednego tunelu.</p>
+            <p>Połączone hosty pokazują bieżące użycie CPU i RAM po rozwinięciu, a jeśli chcesz, także w wierszu. Aplikacja odczytuje je z serwerów z Linuxem i macOS; przy innych systemach panel ich nie pokazuje. Okno Disk pokazuje zamontowane systemy plików i ich zapełnienie na serwerach z Linuxem i macOS oraz w innych systemach, których <code>df</code> przyjmuje opcje POSIX <code>-P -k</code>; jeśli nie przyjmuje, okno o tym informuje. Częstotliwość odświeżania ustawiasz dla całej aplikacji albo dla jednego tunelu.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../../assets/screenshots/tunnels-connected-cpu-ram.png" alt="Rozwinięty połączony tunel z bieżącym użyciem CPU i RAM" width="1100" height="760" loading="lazy" />
@@ -279,7 +279,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
           <div class="feature-detail-copy">
             <span class="feature-number">16</span>
             <h3 id="logs-htop-title">Logi i procesy</h3>
-            <p>Każdy tunel prowadzi log połączeń, rozłączeń, ponownych połączeń i ostrzeżeń, który możesz wyczyścić. Gdy na hoście jest htop, przycisk htop otwiera własny monitor procesów aplikacji: obciążenie, czas działania, CPU na rdzeń, pamięć i tabelę procesów sortowaną po CPU, pamięci, nazwie lub PID. Monitor odczytuje serwery z Linuxem; przy innym systemie informuje o tym zamiast danych.</p>
+            <p>Każdy tunel prowadzi log połączeń, rozłączeń, ponownych połączeń i ostrzeżeń, który możesz wyczyścić. Gdy na serwerze z Linuxem jest htop, przycisk htop otwiera własny monitor procesów aplikacji: obciążenie, czas działania, CPU na rdzeń, pamięć i tabelę procesów sortowaną po CPU, pamięci, nazwie lub PID. Monitor czyta linuksowy katalog <code>/proc</code>, więc na serwerach z macOS i innymi systemami przycisk się nie pokazuje, nawet gdy htop jest zainstalowany.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../../assets/screenshots/logs.png" alt="Log tunelu z wpisami połączeń" width="800" height="360" loading="lazy" />
