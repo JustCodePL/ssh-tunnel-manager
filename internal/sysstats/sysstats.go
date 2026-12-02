@@ -227,47 +227,89 @@ func darwinCPUPercent(top string) (float64, bool) {
 // The header line and pseudo filesystems (tmpfs, devtmpfs, overlay, etc.) are
 // skipped so the list reflects real storage.
 func ParseDf(s string) []DiskMount {
+	return ParseDfBlocks(s, 1)
+}
+
+// ParseDfBlocks parses POSIX `df -P` output whose sizes are in blocks of
+// blockSize bytes: 1 for GNU `df -P -B1`, 1024 for `df -P -k`, which BSD df
+// on macOS also accepts. A line is read from its capacity column ("NN%")
+// backwards, so a filesystem name with spaces (macOS's "map auto_home") and a
+// mount point with spaces both parse. Lines up to the header, lines that do
+// not parse, pseudo filesystems and macOS's system helper volumes are skipped.
+func ParseDfBlocks(s string, blockSize uint64) []DiskMount {
 	var mounts []DiskMount
-	lines := strings.Split(strings.TrimSpace(s), "\n")
-	for i, line := range lines {
-		if i == 0 {
-			continue // header: Filesystem 1024-blocks Used Available Capacity Mounted on
-		}
+	for _, line := range strings.Split(strings.TrimSpace(s), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) < 6 {
+		if len(fields) > 0 && fields[0] == "Filesystem" {
+			// The header: what a shell start-up file printed before it is
+			// not df's output, even when it looks like a mount line.
+			mounts = nil
 			continue
 		}
-		fs := fields[0]
-		if isPseudoFS(fs) {
+		m, ok := parseDfLine(fields, blockSize)
+		if !ok || isPseudoFS(m.Filesystem) || isMacHelperVolume(m.MountPoint) {
 			continue
 		}
-		total, _ := strconv.ParseUint(fields[1], 10, 64)
-		used, _ := strconv.ParseUint(fields[2], 10, 64)
-		avail, _ := strconv.ParseUint(fields[3], 10, 64)
-		// fields[4] is "NN%"; recompute from bytes for accuracy when possible.
-		pct := 0.0
-		if total > 0 {
-			pct = float64(used) / float64(total) * 100
-		} else {
-			pct = parsePercent(fields[4])
-		}
-		// The mount point may contain spaces; rejoin the tail.
-		mountPoint := strings.Join(fields[5:], " ")
-		mounts = append(mounts, DiskMount{
-			Filesystem: fs,
-			Total:      total,
-			Used:       used,
-			Avail:      avail,
-			UsePercent: pct,
-			MountPoint: mountPoint,
-		})
+		mounts = append(mounts, m)
 	}
 	return mounts
 }
 
+// parseDfLine reads one `df -P` line: filesystem (possibly several fields),
+// total, used, available, capacity, mount point (possibly several fields).
+func parseDfLine(fields []string, blockSize uint64) (DiskMount, bool) {
+	for i := 4; i < len(fields)-1; i++ {
+		// GNU df prints "-" as the capacity of a filesystem with no blocks.
+		if !strings.HasSuffix(fields[i], "%") && fields[i] != "-" {
+			continue
+		}
+		var sizes [3]uint64
+		ok := true
+		for j := range sizes {
+			v, err := strconv.ParseUint(fields[i-3+j], 10, 64)
+			if err != nil {
+				ok = false
+				break
+			}
+			sizes[j] = v * blockSize
+		}
+		if !ok {
+			continue
+		}
+		total, used, avail := sizes[0], sizes[1], sizes[2]
+		// Recompute the percentage from the sizes for accuracy when possible.
+		pct := parsePercent(fields[i])
+		if total > 0 {
+			pct = float64(used) / float64(total) * 100
+		}
+		return DiskMount{
+			Filesystem: strings.Join(fields[:i-3], " "),
+			Total:      total,
+			Used:       used,
+			Avail:      avail,
+			UsePercent: pct,
+			MountPoint: strings.Join(fields[i+1:], " "),
+		}, true
+	}
+	return DiskMount{}, false
+}
+
+// isMacHelperVolume reports whether a mount point is one of the APFS volumes
+// macOS mounts for itself (VM swap, Preboot, Update...). They share the
+// container of "/" and "/System/Volumes/Data", which stay listed, so showing
+// them would repeat the same free space without telling the user anything.
+func isMacHelperVolume(mountPoint string) bool {
+	rest, ok := strings.CutPrefix(mountPoint, "/System/Volumes/")
+	return ok && rest != "Data" && !strings.Contains(rest, "/")
+}
+
 func isPseudoFS(fs string) bool {
 	switch fs {
-	case "tmpfs", "devtmpfs", "overlay", "shm", "udev", "none", "cgroup", "cgroup2", "squashfs":
+	case "tmpfs", "devtmpfs", "overlay", "shm", "udev", "none", "cgroup", "cgroup2", "squashfs", "devfs":
+		return true
+	}
+	// macOS automounter maps ("map auto_home", "map -hosts").
+	if strings.HasPrefix(fs, "map ") {
 		return true
 	}
 	// Kernel/virtual filesystems exposed by df on some systems.

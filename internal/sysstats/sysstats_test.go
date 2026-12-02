@@ -1,6 +1,9 @@
 package sysstats
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestParseCPUSample(t *testing.T) {
 	const procStat = `cpu  100 0 50 800 50 0 0 0 0 0
@@ -86,6 +89,51 @@ tmpfs          4000000000           0  4000000000       0% /dev/shm
 	}
 	if mounts[1].MountPoint != "/mnt/data drive" {
 		t.Errorf("mount1 with space = %q, want '/mnt/data drive'", mounts[1].MountPoint)
+	}
+}
+
+func TestParseDfBlocksReadsBSDDf(t *testing.T) {
+	// macOS `df -P -k`, with a shell banner before it.
+	const df = `Last login: Tue Dec  1 10:00:00 2026
+Filesystem     1024-blocks     Used Available Capacity  Mounted on
+/dev/disk1s1s1   488245288  9126292 430753720     3%    /
+devfs                  191      191         0   100%    /dev
+/dev/disk1s2     488245288  2056780 430753720     1%    /System/Volumes/Preboot
+/dev/disk1s5     488245288     1044 430753720     1%    /System/Volumes/VM
+/dev/disk1s4     488245288 45006464 430753720    10%    /System/Volumes/Data
+map auto_home            0        0         0   100%    /System/Volumes/Data/home
+//guest@nas/share 976762584 488381292 488381292 50% /Volumes/My Share
+/dev/disk1s7     488245288       20 430753720     1%    /System/Volumes/Data/private/tmp/x
+`
+	mounts := ParseDfBlocks(df, 1024)
+	var points []string
+	for _, m := range mounts {
+		points = append(points, m.MountPoint)
+	}
+	want := []string{"/", "/System/Volumes/Data", "/Volumes/My Share", "/System/Volumes/Data/private/tmp/x"}
+	if strings.Join(points, "|") != strings.Join(want, "|") {
+		t.Fatalf("mount points = %q, want %q", points, want)
+	}
+	root := mounts[0]
+	if root.Filesystem != "/dev/disk1s1s1" || root.Total != 488245288*1024 || root.Used != 9126292*1024 || root.Avail != 430753720*1024 {
+		t.Errorf("root = %+v", root)
+	}
+	if share := mounts[2]; share.Filesystem != "//guest@nas/share" || share.UsePercent < 49.9 || share.UsePercent > 50.1 {
+		t.Errorf("share = %+v", share)
+	}
+}
+
+func TestParseDfBlocksKeepsNamesWithSpaces(t *testing.T) {
+	mounts := ParseDfBlocks("Filesystem 1024-blocks Used Available Capacity Mounted on\nmy disk 100 25 75 25% /mnt/a b\n", 1024)
+	if len(mounts) != 1 || mounts[0].Filesystem != "my disk" || mounts[0].MountPoint != "/mnt/a b" || mounts[0].Total != 102400 {
+		t.Fatalf("mounts = %+v", mounts)
+	}
+	banner := "Quota: 120 80 40 66% of home\nFilesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 100 25 75 25% /\n"
+	if got := ParseDfBlocks(banner, 1024); len(got) != 1 || got[0].MountPoint != "/" {
+		t.Fatalf("a banner line before the header parsed as a mount: %+v", got)
+	}
+	if got := ParseDfBlocks("df: illegal option -- B\nusage: df [-b | -H | -h | -k] [-ailn]\n", 1024); len(got) != 0 {
+		t.Fatalf("an error message parsed as mounts: %+v", got)
 	}
 }
 

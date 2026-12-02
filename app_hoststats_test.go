@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -186,8 +188,13 @@ func TestServerStatsOnAnotherOSAreOffWithoutErrors(t *testing.T) {
 			if err != nil || processes.UnsupportedOS != tc.label {
 				t.Fatalf("process stats = %+v, %v", processes, err)
 			}
-			if got := h.server.Commands(); len(got) != 1 || !strings.HasPrefix(got[0], "uname -s") {
-				t.Fatalf("commands = %q; want only one uname", got)
+			// uname runs once; when it fails, /proc is probed once.
+			want := []string{"uname -s"}
+			if tc.os == "" {
+				want = append(want, procProbeCommand)
+			}
+			if got := h.server.Commands(); !slices.Equal(got, want) {
+				t.Fatalf("commands = %q; want %q", got, want)
 			}
 			if n := strings.Count(h.log.String(), "stats are not available for this server\" tunnel=demo"); n != 1 {
 				t.Fatalf("logged %d times:\n%s", n, h.log)
@@ -253,5 +260,103 @@ func TestStatsCommandsFollowTheServerOS(t *testing.T) {
 	}
 	if osLabel("Darwin") != "macOS" || osLabel("") != "an unknown system" || osLabel("FreeBSD") != "FreeBSD" {
 		t.Error("osLabel")
+	}
+}
+
+func TestLinuxServerWithoutUnameKeepsItsStats(t *testing.T) {
+	h := connectStatsHost(t, "Linux", "uname -s")
+	for range 2 {
+		if _, err := h.app.GetServerStats("demo"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := h.app.GetServerStats("demo")
+	if err != nil || !s.HasCPU || s.MemTotal != 8000000*1024 {
+		t.Fatalf("stats = %+v, %v; want /proc stats as before uname was checked", s, err)
+	}
+	processes, err := h.app.GetProcessStats("demo")
+	if err != nil || processes.UnsupportedOS != "" || len(processes.Processes) != 4 {
+		t.Fatalf("process stats = %+v, %v", processes, err)
+	}
+	mounts, err := h.app.GetDiskUsage("demo")
+	if err != nil || len(mounts) != 2 || mounts[0].Total != 100000000000 {
+		t.Fatalf("disk = %+v, %v", mounts, err)
+	}
+	if !h.app.monitorWorks("demo") {
+		t.Error("the htop button should stay on a server with /proc")
+	}
+	if h.ran("uname -s") != 1 || h.ran(procProbeCommand) != 1 || h.ran("df -P -k") != 0 {
+		t.Fatalf("commands = %q", h.server.Commands())
+	}
+	if h.warnings() != 0 {
+		t.Fatalf("log = %s", h.log)
+	}
+}
+
+func TestDiskOnMacOSUsesPosixDf(t *testing.T) {
+	h := connectStatsHost(t, "Darwin")
+	mounts, err := h.app.GetDiskUsage("demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var points []string
+	for _, m := range mounts {
+		points = append(points, m.MountPoint)
+	}
+	if want := []string{"/", "/System/Volumes/Data", "/Volumes/Backup Disk"}; !slices.Equal(points, want) {
+		t.Fatalf("mount points = %q, want %q", points, want)
+	}
+	if root := mounts[0]; root.Total != 971350180*1024 || root.Used != 9632112*1024 || root.Avail != 586130036*1024 {
+		t.Fatalf("root = %+v; want 1024-byte blocks as bytes", root)
+	}
+	if h.ran("df -P -B1") != 0 || h.ran("df -P -k") != 1 {
+		t.Fatalf("commands = %q", h.server.Commands())
+	}
+	if h.app.monitorWorks("demo") {
+		t.Error("the htop button opens the /proc monitor, so it must stay hidden on macOS")
+	}
+}
+
+func TestDiskOnLinuxFallsBackToPosixDf(t *testing.T) {
+	h := connectStatsHost(t, "Linux", "-B1") // BusyBox df without -B
+	mounts, err := h.app.GetDiskUsage("demo")
+	if err != nil || len(mounts) != 2 {
+		t.Fatalf("disk = %+v, %v", mounts, err)
+	}
+	if h.ran("df -P -B1") != 1 || h.ran("df -P -k") != 1 {
+		t.Fatalf("commands = %q", h.server.Commands())
+	}
+	// The form that worked is remembered for the connection.
+	if _, err := h.app.GetDiskUsage("demo"); err != nil {
+		t.Fatal(err)
+	}
+	if h.ran("df -P -B1") != 1 || h.ran("df -P -k") != 2 {
+		t.Fatalf("commands = %q", h.server.Commands())
+	}
+}
+
+func TestDiskWithoutAKnownDfSaysSo(t *testing.T) {
+	for _, osName := range []string{"FreeBSD", ""} {
+		t.Run(osName, func(t *testing.T) {
+			h := connectStatsHost(t, osName)
+			_, err := h.app.GetDiskUsage("demo")
+			if !errors.Is(err, errDfUnsupported) || !strings.Contains(err.Error(), osLabel(osName)) {
+				t.Fatalf("error = %v; want the unsupported-df message", err)
+			}
+		})
+	}
+}
+
+func TestDeletedTunnelForgetsItsHostStats(t *testing.T) {
+	app := newTestApp(t, demoTunnel("web", ""))
+	id := app.GetTunnels()[0].ID
+	app.hostStatsFor(id)
+	if err := app.DeleteTunnel(id); err != nil {
+		t.Fatal(err)
+	}
+	app.statsMu.Lock()
+	defer app.statsMu.Unlock()
+	if _, ok := app.hostStats[id]; ok {
+		t.Fatal("the host stats state outlived its tunnel")
 	}
 }

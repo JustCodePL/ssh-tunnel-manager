@@ -483,6 +483,7 @@ func (a *App) DeleteTunnel(id string) error {
 		return err
 	}
 	a.removeRDPState(id, deleted.PortForwards)
+	a.forgetHostStats(id)
 	a.tray.RefreshMenu()
 	a.emitTunnelsChanged()
 	return nil
@@ -1757,12 +1758,15 @@ func (a *App) runRemoteTimeout(tunnelID, cmd string, timeout time.Duration) (str
 // connect so tools installed (or removed) since last time are detected.
 func (a *App) GetServerCapabilities(tunnelID string) (sysstats.Capabilities, error) {
 	const cmd = `command -v docker >/dev/null 2>&1 && echo docker; ` +
-		`command -v htop >/dev/null 2>&1 && echo htop; uname -s`
+		`command -v htop >/dev/null 2>&1 && echo htop; uname -s 2>/dev/null; true`
 	out, err := a.runRemote(tunnelID, cmd)
 	if err != nil {
 		return sysstats.Capabilities{}, err
 	}
 	c := sysstats.ParseCapabilities(out)
+	// The htop button opens the /proc monitor. Without uname (OS ""), the
+	// monitor's own /proc probe decides.
+	c.Htop = c.Htop && (hasProc(c.OS) || c.OS == "" && a.monitorWorks(tunnelID))
 	saved := a.prefs.Get().HostTools[tunnelID]
 	// The probes wait on the network, so they run side by side.
 	vncDone := make(chan struct{})
@@ -1796,7 +1800,10 @@ func (a *App) GetSavedCapabilities() map[string]sysstats.Capabilities {
 	p := a.prefs.Get()
 	out := make(map[string]sysstats.Capabilities, len(p.HostTools))
 	for id, t := range p.HostTools {
-		out[id] = sysstats.Capabilities{Docker: t.Docker, Htop: t.Htop, RDP: t.RDP, VNC: t.VNC, OS: t.OS}
+		// Records saved before the htop button followed the process monitor
+		// may still claim htop on a server without /proc.
+		htop := t.Htop && (t.OS == "" || hasProc(t.OS))
+		out[id] = sysstats.Capabilities{Docker: t.Docker, Htop: htop, RDP: t.RDP, VNC: t.VNC, OS: t.OS}
 	}
 	return out
 }
@@ -1830,6 +1837,9 @@ func (a *App) VerifyTool(tunnelID, tool string) (bool, error) {
 		return false, err
 	}
 	present := strings.Contains(out, "yes")
+	if tool == "htop" {
+		present = present && a.monitorWorks(tunnelID)
+	}
 	a.updateSavedTool(tunnelID, tool, present)
 	return present, nil
 }
@@ -1871,19 +1881,6 @@ func cloneHostTools(m map[string]prefs.HostTools) map[string]prefs.HostTools {
 		nm[k] = v
 	}
 	return nm
-}
-
-// GetDiskUsage returns all real filesystem mounts on a connected tunnel's host.
-func (a *App) GetDiskUsage(tunnelID string) ([]sysstats.DiskMount, error) {
-	out, err := a.runRemote(tunnelID, "df -P -B1")
-	if err != nil {
-		return nil, err
-	}
-	mounts := sysstats.ParseDf(out)
-	if mounts == nil {
-		mounts = []sysstats.DiskMount{}
-	}
-	return mounts, nil
 }
 
 // ListDockerContainers returns all docker containers on a connected tunnel's
