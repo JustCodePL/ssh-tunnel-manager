@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterTunnels, groupTunnels, isOn, shortError, toolAvailable, toolsIn } from "../src/lib/rowLayout.js";
+import { filterTunnels, groupTunnels, isLive, isOn, shortError, toolAvailable, toolsIn } from "../src/lib/rowLayout.js";
 
 test("tools need what was detected on the host", () => {
   assert.equal(toolAvailable("docker", undefined), false);
@@ -64,4 +64,12 @@ test("filters combine with the search text", () => {
   assert.deepEqual(ids("all", "DEPLOY"), ["b"]);
   assert.deepEqual(ids("all", "1.1.1"), ["a"]);
   assert.deepEqual(ids("live", "deploy"), []);
+});
+
+test("a connection only tools hold is live but not switched on", () => {
+  assert.equal(isOn("connected", true), false);
+  assert.equal(isOn("reconnecting", true), false);
+  assert.equal(isOn("connected", false), true);
+  assert.equal(isLive("connected"), true);
+  assert.equal(isLive("error"), false);
 });

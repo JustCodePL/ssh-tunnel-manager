@@ -65,6 +65,12 @@ export class StatusEvent {
     "status": config$0.TunnelStatus;
     "error"?: string;
 
+    /**
+     * HeldByTools is true while only open tools keep the connection: a tool
+     * opened it, and the user has not turned the tunnel on. The app layer sets it.
+     */
+    "heldByTools"?: boolean;
+
     /** Creates a new StatusEvent instance. */
     constructor($$source: Partial<StatusEvent> = {}) {
         if (!("tunnelId" in $$source)) {

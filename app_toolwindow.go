@@ -45,8 +45,12 @@ func (a *App) OpenTool(spec windows.Spec) (ToolOpenResult, error) {
 	if err := a.validateToolSpec(spec); err != nil {
 		return ToolOpenResult{}, err
 	}
-	if a.toolNeedsConnection(spec) && !a.isTunnelActive(spec.TunnelID) {
-		if err := a.ConnectTunnel(spec.TunnelID); err != nil {
+	if a.toolNeedsConnection(spec) {
+		// Until the tab exists, closing another tool must not close the
+		// connection this one is about to use.
+		a.beginToolOpen(spec.TunnelID)
+		defer a.endToolOpen(spec.TunnelID)
+		if err := a.connectForTool(spec.TunnelID); err != nil {
 			return ToolOpenResult{}, fmt.Errorf("connecting %s: %w", spec.TunnelID, err)
 		}
 	}
@@ -286,6 +290,7 @@ func (a *App) forgetToolWindow(name string) {
 	a.toolWindowsMu.Unlock()
 	_, sessions := a.windowReg.RemoveWindow(name)
 	a.closeSessions(sessions)
+	a.releaseIdleToolConnections()
 	a.emit(eventWindowsChanged, name)
 }
 
@@ -337,6 +342,7 @@ func (a *App) CloseTab(windowName, tabID string) {
 			w.Close()
 		}
 	}
+	a.releaseIdleToolConnections()
 	a.emit(eventWindowsChanged, windowName)
 }
 
@@ -372,6 +378,9 @@ func (a *App) emitToSession(sessionID, name string, data any) {
 // that. The other modes are handled inside the tabs.
 func (a *App) handleToolsAfterDisconnect(tunnelID string, status config.TunnelStatus) {
 	if status != config.StatusDisconnected && status != config.StatusError {
+		return
+	}
+	if a.isReleasing(tunnelID) {
 		return
 	}
 	if a.effectiveTunnelSettings(tunnelID).AfterDisconnect != prefs.AfterDisconnectClose {

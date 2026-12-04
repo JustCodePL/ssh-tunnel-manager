@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { closeTools, connect, disconnect, dropConnections, expand, openMain, toolWindow, tunnel } from "./helpers";
+import { closeTools, connect, disconnect, dropConnections, expand, openMain, toggle, toolWindow, tunnel } from "./helpers";
 
 test.describe("attach and tool windows", () => {
   test.afterEach(async ({ context, page }) => {
@@ -182,18 +182,69 @@ test.describe("attach and tool windows", () => {
     await expect(tool.getByTestId("overlay-lost")).toHaveCount(0);
   });
 
-  test("a disconnected tool offers Reconnect", async ({ page, context }) => {
+  test("turning a tunnel off asks before closing the tools on its connection", async ({ page, context }) => {
     await openMain(page);
     await connect(page, "stage-a");
     await expand(page, "stage-a");
     const tool = await toolWindow(context, () => tunnel(page, "stage-a").getByRole("button", { name: "Disk" }).click());
     await expect(tool.getByTestId("disk-list")).toBeVisible();
 
+    await toggle(page, "stage-a").click();
+    await expect(page.getByTestId("confirm-items")).toHaveText("Disk: stage-a");
+    await page.getByTestId("confirm-no").click();
+    await expect(tunnel(page, "stage-a")).toHaveAttribute("data-status", "connected");
+    await expect(tool.getByTestId("disk-list")).toBeVisible();
+
+    await toggle(page, "stage-a").click();
+    await page.getByTestId("confirm-yes").click();
+    await expect(tunnel(page, "stage-a")).toHaveAttribute("data-status", "disconnected");
+    await expect(tool.getByText("no open tabs")).toBeVisible();
+  });
+
+  test("a connection a tool opened closes with its last tool", async ({ page, context }) => {
+    await openMain(page);
+    // Connecting once finds the host's tools, so the row offers Disk.
+    await connect(page, "stage-a");
     await disconnect(page, "stage-a");
-    await expect(tool.getByTestId("overlay-lost")).toBeVisible();
-    await tool.getByTestId("reconnect").click();
-    await expect(tool.getByTestId("disk-list")).toBeVisible({ timeout: 20_000 });
-    await expect(tool.getByTestId("overlay-lost")).toHaveCount(0);
+    await expand(page, "stage-a");
+    const row = tunnel(page, "stage-a");
+    const disk = await toolWindow(context, () => row.getByRole("button", { name: "Disk" }).click());
+    await expect(disk.getByTestId("disk-list")).toBeVisible({ timeout: 20_000 });
+    await expect(row).toHaveAttribute("data-status", "connected");
+    await expect(row).toHaveAttribute("data-held", "tools");
+    await expect(toggle(page, "stage-a")).toHaveAttribute("aria-checked", "false");
+
+    // A terminal on the host has its own connection and does not keep the tunnel's.
+    const terminal = await toolWindow(context, async () => {
+      await row.getByTestId("attach").first().click();
+      // Once a remote desktop is detected, Attach is a menu.
+      const item = row.getByRole("menuitem", { name: /Terminal/ });
+      if (await item.isVisible()) await item.click();
+    });
+    await expect(terminal.getByTestId("terminal").locator(".xterm-rows")).toContainText("fixture$");
+    await disk.evaluate(() => (window as any).stmCloseWindow?.());
+    await disk.close();
+    await expect(row).toHaveAttribute("data-status", "disconnected");
+    await expect(terminal.getByTestId("terminal").locator(".xterm-rows")).toContainText("fixture$");
+  });
+
+  test("turning the tunnel on keeps a tool's connection after the tool", async ({ page, context }) => {
+    await openMain(page);
+    // Connecting once finds the host's tools, so the row offers Disk.
+    await connect(page, "stage-a");
+    await disconnect(page, "stage-a");
+    await expand(page, "stage-a");
+    const row = tunnel(page, "stage-a");
+    const disk = await toolWindow(context, () => row.getByRole("button", { name: "Disk" }).click());
+    await expect(row).toHaveAttribute("data-held", "tools", { timeout: 20_000 });
+
+    await toggle(page, "stage-a").click();
+    await expect(row).not.toHaveAttribute("data-held", "tools");
+    await expect(toggle(page, "stage-a")).toHaveAttribute("aria-checked", "true");
+    await disk.evaluate(() => (window as any).stmCloseWindow?.());
+    await disk.close();
+    await page.waitForTimeout(500);
+    await expect(row).toHaveAttribute("data-status", "connected");
     await disconnect(page, "stage-a");
   });
 

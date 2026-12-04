@@ -374,6 +374,7 @@
           ]}
         />
       </div>
+      <p class="note">Applies when a connection drops. Turning a tunnel off asks first, then closes the tools that use its connection, and with Close windows its other windows too.</p>
       <h3>Closing the main window</h3>
       <label class="check"><input type="checkbox" bind:checked={closeToTray} on:change={() => run(() => SetCloseToTray(closeToTray))} /> Hide to the tray instead of quitting</label>
       <label class="check"><input type="checkbox" disabled={!closeToTray} checked={$appSettings.hideToolsWithMain} on:change={(e) => run(() => saveAppSettings({ hideToolsWithMain: e.currentTarget.checked }))} /> Hide tool windows with it</label>

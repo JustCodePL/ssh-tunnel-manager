@@ -42,6 +42,8 @@ export interface StatusEvent {
   tunnelId: string;
   status: TunnelStatus;
   error?: string;
+  /** Only open tools keep the connection: it closes with the last of them. */
+  heldByTools?: boolean;
 }
 
 export interface PortForwardError {

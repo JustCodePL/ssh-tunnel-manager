@@ -41,8 +41,19 @@ export function shortError(error) {
   return line.length > 80 ? line.slice(0, 79) + "…" : line;
 }
 
-/** @returns {boolean} whether a tunnel counts as on for its switch */
-export function isOn(status) {
+/**
+ * @param {string | undefined} status
+ * @param {boolean} [heldByTools] only open tools keep the connection
+ * @returns {boolean} whether a tunnel counts as on for its switch. A connection
+ * that only tools hold is not: turning the switch on keeps it after the tools.
+ */
+export function isOn(status, heldByTools = false) {
+  if (heldByTools) return false;
+  return isLive(status);
+}
+
+/** @returns {boolean} whether a tunnel has a connection, whoever holds it */
+export function isLive(status) {
   return status === "connected" || status === "connecting" || status === "reconnecting";
 }
 
@@ -91,7 +102,7 @@ export function groupTunnels(tunnels, emptyGroups = []) {
 export function filterTunnels(tunnels, filter, query, statusOf) {
   const needle = query.trim().toLowerCase();
   return tunnels.filter((t) => {
-    if (filter === "live" && !isOn(statusOf(t.id))) return false;
+    if (filter === "live" && !isLive(statusOf(t.id))) return false;
     if (filter === "pinned" && !t.pinned) return false;
     if (filter === "unassigned" && t.group) return false;
     if (filter.startsWith("group:") && t.group !== filter.slice(6)) return false;

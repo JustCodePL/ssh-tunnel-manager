@@ -150,6 +150,34 @@ export class ClipboardContent {
 }
 
 /**
+ * ConnectionTool is an open tool that runs over a tunnel's connection.
+ */
+export class ConnectionTool {
+    "tunnelId": string;
+    "title": string;
+
+    /** Creates a new ConnectionTool instance. */
+    constructor($$source: Partial<ConnectionTool> = {}) {
+        if (!("tunnelId" in $$source)) {
+            this["tunnelId"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ConnectionTool instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ConnectionTool {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ConnectionTool($$parsedSource as Partial<ConnectionTool>);
+    }
+}
+
+/**
  * CredentialInput creates or edits a login. An empty ID creates one, and an
  * empty Password keeps the stored password.
  */

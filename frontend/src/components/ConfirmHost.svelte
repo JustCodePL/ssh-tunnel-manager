@@ -19,6 +19,11 @@
     <div class="dialog" class:danger={$confirmRequest.danger} role="alertdialog" aria-modal="true" aria-label={$confirmRequest.title} data-testid="confirm">
       <h2>{$confirmRequest.title}</h2>
       <p>{$confirmRequest.message}</p>
+      {#if $confirmRequest.items.length}
+        <ul data-testid="confirm-items">
+          {#each $confirmRequest.items as item}<li>{item}</li>{/each}
+        </ul>
+      {/if}
       <div class="actions">
         <button type="button" class="btn" data-testid="confirm-no" on:click={() => answer(false)}>Cancel</button>
         <!-- svelte-ignore a11y-autofocus -->
@@ -51,6 +56,15 @@
   h2 {
     margin: 0 0 6px;
     font-size: 14px;
+  }
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--text);
+    line-height: 1.4;
+    max-height: 40vh;
+    overflow-y: auto;
+    word-break: break-word;
   }
   p {
     margin: 0;

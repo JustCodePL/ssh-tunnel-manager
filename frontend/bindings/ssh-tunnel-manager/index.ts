@@ -11,6 +11,7 @@ export {
     AppSettings,
     AttachOption,
     ClipboardContent,
+    ConnectionTool,
     CredentialInput,
     CredentialView,
     Diagnostics,

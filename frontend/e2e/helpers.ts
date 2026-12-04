@@ -24,18 +24,30 @@ export function toggle(page: Page, name: string) {
 
 export async function connect(page: Page, name: string) {
   const row = tunnel(page, name);
-  if ((await row.getAttribute("data-status")) !== "connected") {
+  // A connection only tools hold is turned on too, so it outlives them.
+  if ((await row.getAttribute("data-status")) !== "connected" || (await row.getAttribute("data-held")) === "tools") {
     await toggle(page, name).click();
   }
   await expect(row).toHaveAttribute("data-status", "connected", { timeout: 20_000 });
+  await expect(row).not.toHaveAttribute("data-held", "tools");
 }
 
+/** Turns a tunnel off, agreeing to close the tools that run over it. */
 export async function disconnect(page: Page, name: string) {
   const row = tunnel(page, name);
+  if ((await row.getAttribute("data-held")) === "tools") {
+    // The switch of a connection only tools hold turns it on first.
+    await toggle(page, name).click();
+    await expect(row).not.toHaveAttribute("data-held", "tools");
+  }
   if ((await row.getAttribute("data-status")) === "connected") {
     await toggle(page, name).click();
   }
-  await expect(row).toHaveAttribute("data-status", "disconnected");
+  await expect(async () => {
+    const confirm = page.getByTestId("confirm-yes");
+    if (await confirm.isVisible()) await confirm.click();
+    await expect(row).toHaveAttribute("data-status", "disconnected", { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 }
 
 export async function expand(page: Page, name: string) {

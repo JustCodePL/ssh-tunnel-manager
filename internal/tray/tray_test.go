@@ -186,3 +186,31 @@ func TestRemoteDesktopsJoinTheirGroups(t *testing.T) {
 		t.Fatalf("opened = %q", opened)
 	}
 }
+
+func TestToolHeldTunnelOffersConnectAndAsksOnceForItsGroup(t *testing.T) {
+	var many []string
+	tr := New(Callbacks{
+		Disconnect:     func(string) error { t.Fatal("the group asked tunnel by tunnel"); return nil },
+		DisconnectMany: func(ids []string) error { many = ids; return nil },
+	})
+	nodes := tr.BuildMenu([]config.TunnelConfig{
+		{ID: "a", Name: "a", Group: "Office"},
+		{ID: "b", Name: "b", Group: "Office"},
+	}, map[string]ssh.StatusEvent{
+		"a": {Status: config.StatusConnected, HeldByTools: true},
+		"b": {Status: config.StatusConnected},
+	}, "")
+
+	group := find(t, nodes, "Office (2/2)")
+	if got := strings.Join(labels(group.Children), "|"); got != "Connect All|Disconnect All|◑ a|● b" {
+		t.Fatalf("group children = %q", got)
+	}
+	held := find(t, group.Children, "◑ a")
+	if got := strings.Join(labels(held.Children), "|"); got != "Connect|Disconnect" {
+		t.Fatalf("tool-held tunnel menu = %q", got)
+	}
+	find(t, group.Children, "Disconnect All").OnClick()
+	if strings.Join(many, ",") != "a,b" {
+		t.Fatalf("DisconnectMany got %v", many)
+	}
+}

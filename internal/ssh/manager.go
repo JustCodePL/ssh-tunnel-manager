@@ -34,6 +34,9 @@ type StatusEvent struct {
 	TunnelID string              `json:"tunnelId"`
 	Status   config.TunnelStatus `json:"status"`
 	Error    string              `json:"error,omitempty"`
+	// HeldByTools is true while only open tools keep the connection: a tool
+	// opened it, and the user has not turned the tunnel on. The app layer sets it.
+	HeldByTools bool `json:"heldByTools,omitempty"`
 }
 
 // EventEmitter is called whenever a tunnel status changes.
@@ -319,12 +322,18 @@ func (m *Manager) runWithReconnect(ctx context.Context, cancel context.CancelFun
 		err := tun.Connect(ctx)
 
 		if ctx.Err() != nil {
-			// Intentional disconnect
+			// Intentional disconnect. Disconnect has already reported it, and a
+			// newer connection may have replaced this one: a second event would
+			// arrive after the app acted on the first, or overwrite the newer
+			// connection's status.
 			m.mu.Lock()
+			reported := rt.status == config.StatusDisconnected || m.tunnels[cfg.ID] != rt
 			rt.status = config.StatusDisconnected
 			rt.errMsg = ""
 			m.mu.Unlock()
-			m.emit(StatusEvent{TunnelID: cfg.ID, Status: config.StatusDisconnected})
+			if !reported {
+				m.emit(StatusEvent{TunnelID: cfg.ID, Status: config.StatusDisconnected})
+			}
 			return
 		}
 
