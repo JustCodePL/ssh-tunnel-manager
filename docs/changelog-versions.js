@@ -7,6 +7,7 @@
 
   root.CHANGELOG_VERSIONS = versions;
 })(typeof globalThis !== "undefined" ? globalThis : this, [
+  "v1.2.0-beta.12",
   "v1.2.0-beta.11",
   "v1.2.0-beta.10",
   "v1.2.0-beta.9",
