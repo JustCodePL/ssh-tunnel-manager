@@ -1,0 +1,42 @@
+<article class="changelog-entry" id="v1.2.0-beta.11">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.11/">v1.2.0-beta.11</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 December 2026</time></p>
+            <h3>Disk usage of Mac servers</h3>
+            <p>The Disk window now works for hosts that run macOS, and a Linux server without <code>uname</code> keeps its CPU and RAM stats.</p>
+          </header>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Disk window on macOS</h4>
+              <p>The Disk window ran <code>df -P -B1</code>, an option only GNU <code>df</code> has. On a Mac it showed <code>Process exited with status 64</code> on every refresh. The app now picks the <code>df</code> form from the server's system, detected once per connection for the host stats: <code>df -P -B1</code> on Linux, falling back to <code>df -P -k</code> where that fails (BusyBox), and <code>df -P -k</code> on macOS and other systems. A server whose <code>df</code> accepts none of them gets a message saying so instead of the bare exit status. On a Mac the window lists real volumes such as <code>/</code> and <code>/System/Volumes/Data</code> and leaves out <code>devfs</code>, automounter maps and macOS's helper volumes.</p>
+            </div>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Stats on servers without uname</h4>
+              <p>Since the previous beta, a server where <code>uname -s</code> fails lost its CPU and RAM stats, process monitor and Disk window. The app now checks such a server for <code>/proc</code> and reads it as before.</p>
+            </div>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>htop button</h4>
+              <p>The <strong>htop</strong> button opens the process monitor, which reads <code>/proc</code>. It now appears only on servers that have <code>/proc</code>, so a Mac with htop from Homebrew no longer shows a button that cannot work.</p>
+            </div>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>How to use it</h4>
+              <ul>
+                <li>Connect a host that runs macOS, expand it in the <strong>Tunnels</strong> tab and open <strong>Disk</strong>: its volumes appear with their sizes.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Known limits</h4>
+              <ul>
+                <li>There are no screenshots: the Disk window looks the same as for a Linux server. It was checked against the SSH server of a Mac running macOS 13, where it listed <code>/</code> and <code>/System/Volumes/Data</code> with the right sizes. Other macOS versions were not tested.</li>
+                <li>The process monitor still needs <code>/proc</code>, so it is not available for Mac servers.</li>
+                <li>The limits of the previous beta still apply.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.11" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+        </article>
