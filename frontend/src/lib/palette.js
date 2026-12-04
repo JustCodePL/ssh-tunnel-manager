@@ -8,11 +8,12 @@ import { tabTitle } from "./tabs.js";
  * @param {object} state
  * @param {any[]} state.tunnels
  * @param {(id: string) => string} state.statusOf
+ * @param {(id: string) => boolean} [state.heldOf] whether only tools hold a tunnel's connection
  * @param {Record<string, any>} state.capabilities
  * @param {(id: string) => {protocol: string, label: string}[]} state.attachOptions
  * @returns {{id: string, label: string, hint?: string, run: any}[]}
  */
-export function buildActions({ tunnels, statusOf, capabilities, attachOptions }) {
+export function buildActions({ tunnels, statusOf, heldOf = () => false, capabilities, attachOptions }) {
   const actions = [
     { id: "app:new", label: "New tunnel", run: { kind: "new-tunnel" } },
     { id: "app:new-group", label: "New group", run: { kind: "new-group" } },
@@ -24,7 +25,7 @@ export function buildActions({ tunnels, statusOf, capabilities, attachOptions })
   const groups = new Set();
   for (const t of tunnels) {
     if (t.group) groups.add(t.group);
-    const on = isOn(statusOf(t.id));
+    const on = isOn(statusOf(t.id), heldOf(t.id));
     actions.push({
       id: `toggle:${t.id}`,
       label: `${on ? "Disconnect" : "Connect"} ${t.name}`,

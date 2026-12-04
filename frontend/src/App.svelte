@@ -26,6 +26,7 @@
     connectTunnel,
     connectGroup,
     disconnectGroup,
+    requestDisconnect,
   } from "./stores/tunnels";
   import { initSettings } from "./stores/settings";
   import { loadSavedCapabilities } from "./stores/capabilities";
@@ -93,6 +94,10 @@
     });
     void GetPendingHostKey().then((prompt) => {
       if (prompt) hostKeyPrompt = prompt;
+    });
+    // The tray asks here before closing tools that run over a tunnel.
+    EventsOn("tunnel:confirm-disconnect", (ids: string[]) => {
+      void requestDisconnect(ids ?? []);
     });
     EventsOn("updater:update-available", () => {
       updateAvailable = true;

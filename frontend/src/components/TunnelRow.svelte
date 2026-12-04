@@ -26,7 +26,8 @@
   let busy = false;
 
   $: status = (event?.status ?? "disconnected") as TunnelStatus;
-  $: on = isOn(status);
+  $: heldByTools = !!event?.heldByTools;
+  $: on = isOn(status, heldByTools);
   $: failed = status === "error";
   $: connected = status === "connected";
   $: row = settings.row;
@@ -67,7 +68,7 @@
   }
 </script>
 
-<div class="tunnel" class:open={expanded} data-testid="tunnel" data-name={tunnel.name} data-status={status}>
+<div class="tunnel" class:open={expanded} data-testid="tunnel" data-name={tunnel.name} data-status={status} data-held={heldByTools ? "tools" : undefined}>
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <div
     class="row"
@@ -80,11 +81,13 @@
     on:click={() => dispatch("toggle")}
   >
     <span class="chevron" class:down={expanded}><Icon name="chevron" size={12} /></span>
-    <span class="dot {status}" title={String(status)}>{#if failed}!{/if}</span>
+    <span class="dot {status}" class:held={heldByTools} title={heldByTools ? `${status}, for open tools` : String(status)}>{#if failed}!{/if}</span>
     <span class="name">{tunnel.name}</span>
     <div class="slots">
       {#if failed}
         <span class="reason" title={event?.error}>{shortError(event?.error)}</span>
+      {:else if heldByTools}
+        <span class="held-note" data-testid="held-by-tools" title="Open tools keep this connection. It closes with the last of them; turn the tunnel on to keep it.">for tools</span>
       {/if}
       {#if row.forwards === "row" && forwards > 0}
         <span class="count">{forwards} forward{forwards > 1 ? "s" : ""}</span>
@@ -123,6 +126,7 @@
       role="switch"
       aria-checked={on}
       aria-label={`${on ? "Disconnect" : "Connect"} ${tunnel.name}`}
+      title={heldByTools ? "Turn on to keep the connection after its tools close" : undefined}
       disabled={busy}
       on:click|stopPropagation={flip}
     ></button>
@@ -225,6 +229,10 @@
     border-color: var(--live);
     box-shadow: var(--glow);
   }
+  .dot.connected.held {
+    background: transparent;
+    box-shadow: none;
+  }
   .dot.connecting,
   .dot.reconnecting {
     border-color: var(--warning);
@@ -266,6 +274,11 @@
     color: var(--error);
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .held-note {
+    font-size: 11.5px;
+    color: var(--live);
+    white-space: nowrap;
   }
   .address {
     font-size: 11.5px;

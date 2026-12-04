@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
-  import { tunnels, statuses, getStatus, connectTunnel, remoteDesktops } from "../stores/tunnels";
+  import { tunnels, statuses, getStatus, remoteDesktops } from "../stores/tunnels";
+  import { ReconnectTool } from "../../bindings/ssh-tunnel-manager/app";
   import { isRemoteDesktopId, type RemoteDesktop, type TunnelConfig } from "../types";
   import { effective, settingsFor } from "../stores/settings";
   import { needsTunnel, toolState, shouldRestart } from "../lib/toolConnection.js";
@@ -59,7 +60,8 @@
   async function reconnect() {
     busy = true;
     try {
-      if (needsTunnel(spec) && status !== "connected") await connectTunnel(spec.tunnelId);
+      // A tool's own Reconnect does not turn the tunnel on for the user.
+      if (needsTunnel(spec) && status !== "connected") await ReconnectTool(spec.tunnelId);
       generation += 1;
       ended = false;
     } catch (e) {

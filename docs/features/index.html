@@ -147,7 +147,7 @@ Host staging
           <div class="feature-detail-copy">
             <span class="feature-number">04</span>
             <h3 id="tray-title">Access from the system tray</h3>
-            <p>Connect, disconnect and copy ports without opening the window. Remote desktops without SSH sit in their group and open their viewer; they have no status dot. The tray icon shows the overall state: grey when everything is disconnected, green when a tunnel is connected and red when one has an error.</p>
+            <p>Connect, disconnect and copy ports without opening the window. A tunnel connected only for open tools shows a half-filled circle, and Connect keeps its connection after the tools close. Remote desktops without SSH sit in their group and open their viewer; they have no status dot. The tray icon shows the overall state: grey when everything is disconnected, green when a tunnel is connected and red when one has an error.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../assets/screenshots/tray-menu.png" alt="Tray menu with two active tunnels" width="510" height="385" loading="lazy" />
@@ -177,7 +177,7 @@ Host staging
           <div class="feature-detail-copy">
             <span class="feature-number">07</span>
             <h3 id="attach-windows-title">Attach and separate windows</h3>
-            <p>Attach opens a session on a tunnel. It goes straight to the terminal, and shows a menu only when the tunnel also has a remote desktop or screen sharing. Forwards typed RDP, VNC or SSH get the same button, so each server behind a bastion opens in its own window. Tools open in native windows that can leave the main window and sit on any screen, and a terminal adds a tab per session. Settings → Windows decides how tabs group and what windows do after a disconnect.</p>
+            <p>Attach opens a session on a tunnel. It goes straight to the terminal, and shows a menu only when the tunnel also has a remote desktop or screen sharing. Forwards typed RDP, VNC or SSH get the same button, so each server behind a bastion opens in its own window. Tools open in native windows that can leave the main window and sit on any screen, and a terminal adds a tab per session. A tool that runs over the tunnel's connection (Disk, Docker, htop, a remote desktop, screen sharing, or a terminal, files or the editor on a server behind the tunnel) connects a tunnel that is off. The row then says “for tools” and its switch stays off, and the connection closes with the last of those tools; turn the switch on to keep it. A terminal or files on the host itself use their own connection. Turning off a tunnel whose connection tools use lists them and closes them once you confirm. Settings → Windows decides how tabs group and what windows do when a connection drops.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../assets/screenshots/attach-menu.png" alt="Expanded tunnel with the Attach menu offering a terminal and a remote desktop, and its forwards" width="1100" height="760" loading="lazy" />

@@ -147,7 +147,7 @@ Host staging
           <div class="feature-detail-copy">
             <span class="feature-number">04</span>
             <h3 id="tray-title">Dostęp z zasobnika systemowego</h3>
-            <p>Łączysz, rozłączasz i kopiujesz porty bez otwierania okna. Pulpity zdalne bez SSH są w swojej grupie i otwierają podgląd; nie mają kropki stanu. Ikona w zasobniku pokazuje stan ogólny: szara, gdy wszystko jest rozłączone, zielona, gdy działa tunel, i czerwona przy błędzie.</p>
+            <p>Łączysz, rozłączasz i kopiujesz porty bez otwierania okna. Tunel połączony tylko dla otwartych narzędzi ma półpełne kółko, a Connect zachowuje jego połączenie po zamknięciu narzędzi. Pulpity zdalne bez SSH są w swojej grupie i otwierają podgląd; nie mają kropki stanu. Ikona w zasobniku pokazuje stan ogólny: szara, gdy wszystko jest rozłączone, zielona, gdy działa tunel, i czerwona przy błędzie.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../../assets/screenshots/tray-menu.png" alt="Menu w zasobniku z dwoma aktywnymi tunelami" width="510" height="385" loading="lazy" />
@@ -177,7 +177,7 @@ Host staging
           <div class="feature-detail-copy">
             <span class="feature-number">07</span>
             <h3 id="attach-windows-title">Attach i osobne okna</h3>
-            <p>Attach otwiera sesję na tunelu. Od razu uruchamia terminal, a menu pokazuje tylko wtedy, gdy tunel ma też pulpit zdalny albo udostępnianie ekranu. Forwardy typu RDP, VNC lub SSH mają ten sam przycisk, więc każdy serwer za bastionem otwiera się we własnym oknie. Narzędzia działają w natywnych oknach, które mogą wyjść poza główne okno i stać na dowolnym ekranie, a terminal dodaje kartę na każdą sesję. W Ustawieniach → Windows wybierasz grupowanie kart i zachowanie okien po rozłączeniu.</p>
+            <p>Attach otwiera sesję na tunelu. Od razu uruchamia terminal, a menu pokazuje tylko wtedy, gdy tunel ma też pulpit zdalny albo udostępnianie ekranu. Forwardy typu RDP, VNC lub SSH mają ten sam przycisk, więc każdy serwer za bastionem otwiera się we własnym oknie. Narzędzia działają w natywnych oknach, które mogą wyjść poza główne okno i stać na dowolnym ekranie, a terminal dodaje kartę na każdą sesję. Narzędzie, które działa przez połączenie tunelu (Disk, Docker, htop, pulpit zdalny, udostępnianie ekranu albo terminal, pliki lub edytor serwera za tunelem), łączy wyłączony tunel. Wiersz pokazuje wtedy „for tools”, przełącznik zostaje wyłączony, a połączenie zamyka się razem z ostatnim z tych narzędzi; włącz przełącznik, żeby je zachować. Terminal i pliki samego hosta mają własne połączenie. Gdy wyłączasz tunel, z którego połączenia korzystają narzędzia, aplikacja je wymienia i zamyka po potwierdzeniu. W Ustawieniach → Windows wybierasz grupowanie kart i zachowanie okien po zerwaniu połączenia.</p>
           </div>
           <figure class="feature-detail-shots">
             <img src="../../assets/screenshots/attach-menu.png" alt="Rozwinięty tunel z menu Attach, które oferuje terminal i pulpit zdalny, oraz jego forwardy" width="1100" height="760" loading="lazy" />

@@ -325,6 +325,7 @@ func (r *Registry) WindowOfSession(sessionID string) (string, bool) {
 type TabRef struct {
 	WindowName string
 	TabID      string
+	Spec       Spec
 }
 
 // TabsOfTunnel returns the tabs working on a tunnel or on its forwards. Settings
@@ -336,7 +337,7 @@ func (r *Registry) TabsOfTunnel(tunnelID string) []TabRef {
 	for name, w := range r.windows {
 		for _, tab := range w.Tabs {
 			if tab.Spec.TunnelID == tunnelID && !tab.Spec.standalone() {
-				out = append(out, TabRef{WindowName: name, TabID: tab.ID})
+				out = append(out, TabRef{WindowName: name, TabID: tab.ID, Spec: tab.Spec})
 			}
 		}
 	}

@@ -61,6 +61,14 @@ type App struct {
 	boundsTimers  map[string]*time.Timer
 	boundsMu      sync.Mutex
 
+	// Connections that tools opened (see app_toolhold.go), and tools being
+	// opened that will use one.
+	holdMu      sync.Mutex
+	toolHeld    map[string]bool
+	userOn      map[string]bool
+	toolOpening map[string]int
+	releasing   map[string]int
+
 	credentialsMu sync.Mutex
 
 	// Host key questions: one at a time, the current one in hostKeyPending.
@@ -169,6 +177,10 @@ func NewApp(store *config.Store, prefsStore *prefs.Store, startHidden bool) *App
 		windowReg:     windows.NewRegistry(),
 		toolWindows:   make(map[string]*application.WebviewWindow),
 		boundsTimers:  make(map[string]*time.Timer),
+		toolHeld:      make(map[string]bool),
+		userOn:        make(map[string]bool),
+		toolOpening:   make(map[string]int),
+		releasing:     make(map[string]int),
 		dnsRegistry:   registry,
 		dnsServer:     dns.NewServer(registry),
 		connectSharedDNS: func() (sharedPortlessRegistry, error) {
@@ -177,11 +189,7 @@ func NewApp(store *config.Store, prefsStore *prefs.Store, startHidden bool) *App
 	}
 	app.termMgr = ssh.NewTerminalManager(app.getPassphrase)
 	app.sftpMgr = ssh.NewSFTPManager(app.getPassphrase)
-	app.manager = ssh.NewManager(func(event ssh.StatusEvent) {
-		app.forgetHostStats(event.TunnelID)
-		app.emitStatus(event)
-		app.tray.HandleStatusEvent(event)
-	}, app.getPassphrase)
+	app.manager = ssh.NewManager(app.handleStatus, app.getPassphrase)
 	app.manager.WithDNSRegistry(registry)
 	app.manager.WithLoginProvider(app.sshLogin)
 	app.termMgr.WithLoginProvider(app.sshLogin)
@@ -216,7 +224,8 @@ func NewApp(store *config.Store, prefsStore *prefs.Store, startHidden bool) *App
 		ShowWindow:        func() { app.showWindow() },
 		Quit:              func() { app.quit() },
 		Connect:           func(id string) error { return app.ConnectTunnel(id) },
-		Disconnect:        func(id string) error { return app.DisconnectTunnel(id) },
+		Disconnect:        func(id string) error { return app.disconnectFromTray([]string{id}) },
+		DisconnectMany:    func(ids []string) error { return app.disconnectFromTray(ids) },
 		CopyToClip:        func(text string) error { return app.copyToClipboard(text) },
 		GetTunnels:        func() []config.TunnelConfig { return store.GetTunnels() },
 		OnUpdate:          func() { app.installUpdateFromTray() },
@@ -425,7 +434,8 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 		return err
 	}
 	wasActive := a.isTunnelActive(t.ID)
-	slog.Info("UpdateTunnel", "id", t.ID, "wasActive", wasActive)
+	toolHeld := a.isToolHeld(t.ID)
+	slog.Info("UpdateTunnel", "id", t.ID, "wasActive", wasActive, "toolHeld", toolHeld)
 	if wasActive {
 		slog.Info("UpdateTunnel: disconnecting before save", "id", t.ID)
 		_ = a.manager.DisconnectAndWait(t.ID)
@@ -445,6 +455,7 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 	}
 	a.tray.RefreshMenu()
 	if t.ID != t.Name {
+		a.renameOwner(t.ID, t.Name, wasActive)
 		a.moveRDPState(t.ID, t.Name, t.PortForwards)
 		a.windowReg.RenameTunnel(t.ID, t.Name, windows.Grouping(a.prefs.Get().WindowGrouping))
 	}
@@ -453,7 +464,19 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 	if wasActive {
 		newID := t.Name // store.UpdateTunnel sets ID = Name on rename
 		slog.Info("UpdateTunnel: reconnecting", "id", newID)
-		if err := a.ConnectTunnel(newID); err != nil {
+		connect := a.ConnectTunnel
+		if toolHeld {
+			// The tools keep the connection they opened, under the new name too,
+			// unless the disconnect closed them (After disconnect: Close).
+			a.claimFromTools(t.ID)
+			if len(a.connectionTabs(newID)) == 0 {
+				slog.Info("UpdateTunnel: no tool uses the connection any more", "id", newID)
+				return nil
+			}
+			connect = a.connectForTool
+			defer a.releaseIdleToolConnections()
+		}
+		if err := connect(newID); err != nil {
 			slog.Warn("reconnect after update failed", "id", newID, "error", err)
 			return fmt.Errorf("saved config, but reconnect failed: %w", err)
 		}
@@ -477,6 +500,7 @@ func (a *App) isTunnelActive(id string) bool {
 
 // DeleteTunnel removes a tunnel by ID. Disconnects it first if running.
 func (a *App) DeleteTunnel(id string) error {
+	a.forgetOwner(id)
 	_ = a.manager.Disconnect(id) // ignore error if not connected
 	deleted, _ := a.store.GetTunnel(id)
 	if err := a.store.DeleteTunnel(id); err != nil {
@@ -504,8 +528,35 @@ func (a *App) SetTunnelPinned(id string, pinned bool) error {
 	return nil
 }
 
-// ConnectTunnel starts an SSH connection for the given tunnel ID.
+// ConnectTunnel turns a tunnel on for the user. A connection that tools opened
+// becomes the user's and stays open after the tools close.
 func (a *App) ConnectTunnel(id string) error {
+	held, wasOn := a.claimForUser(id)
+	if a.isTunnelActive(id) {
+		// Already on, or reconnecting: a second loop would orphan the first.
+		if held {
+			a.appendTunnelLog(id, "info", "Turned on: the connection stays open after its tools close")
+			a.emitOwnership(id)
+		}
+		return nil
+	}
+	if err := a.connectTunnel(id); err != nil {
+		// Nothing changed hands: whoever owned the failed connection still does.
+		a.holdMu.Lock()
+		if held {
+			a.toolHeld[id] = true
+		}
+		if !wasOn {
+			delete(a.userOn, id)
+		}
+		a.holdMu.Unlock()
+		return err
+	}
+	return nil
+}
+
+// connectTunnel starts a tunnel's connection, whoever owns it.
+func (a *App) connectTunnel(id string) error {
 	cfg, ok := a.store.GetTunnel(id)
 	if !ok {
 		return &tunnelNotFoundError{id}
@@ -783,14 +834,21 @@ func (a *App) OpenPortlessServiceSettings() error {
 	return dns.OpenSystemServiceSettings()
 }
 
-// DisconnectTunnel stops the SSH connection for the given tunnel ID.
+// DisconnectTunnel turns a tunnel off and closes the tools that run over its
+// connection. The windows ask the user first (GetConnectionTools).
 func (a *App) DisconnectTunnel(id string) error {
+	a.forgetOwner(id)
+	a.closeConnectionTools(id)
 	return a.manager.Disconnect(id)
 }
 
 // GetTunnelStatuses returns the current status of all tunnels.
 func (a *App) GetTunnelStatuses() map[string]ssh.StatusEvent {
-	return a.manager.GetStatuses()
+	statuses := a.manager.GetStatuses()
+	for id, event := range statuses {
+		statuses[id] = a.statusWithHold(event)
+	}
+	return statuses
 }
 
 // OpenTerminal opens an interactive SSH terminal session for the given tunnel.
@@ -1672,7 +1730,7 @@ func (a *App) DisconnectGroup(group string) error {
 		if t.Group != group {
 			continue
 		}
-		if err := a.manager.Disconnect(t.ID); err != nil && firstErr == nil {
+		if err := a.DisconnectTunnel(t.ID); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}

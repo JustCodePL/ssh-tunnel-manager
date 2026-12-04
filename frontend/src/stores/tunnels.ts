@@ -1,9 +1,11 @@
 import { get, writable, derived } from "svelte/store";
 import type { TunnelConfig, TunnelStatus, StatusEvent, ConfigFileInfo, RemoteDesktop } from "../types";
 import { AddRemoteDesktop, CheckRemoteDesktops, DeleteRemoteDesktop, DuplicateRemoteDesktop, GetRemoteDesktops, UpdateRemoteDesktop, ImportPreviewRemoteDesktops, ImportRemoteDesktops } from "../../bindings/ssh-tunnel-manager/app";
-import { AddGroup, GetGroups, RemoveGroup, GetTunnels, GetTunnelStatuses, AddTunnel, UpdateTunnel, DeleteTunnel, ConnectTunnel, DisconnectTunnel, SelectFile, ImportPreview, ImportTunnels, SelectSaveFile, ExportTunnels, SetTunnelPinned, ConnectGroup, DisconnectGroup, RenameGroup, GetIncludedConfigFiles } from "../../bindings/ssh-tunnel-manager/app";
+import { AddGroup, GetGroups, RemoveGroup, GetTunnels, GetTunnelStatuses, AddTunnel, UpdateTunnel, DeleteTunnel, ConnectTunnel, DisconnectTunnel, SelectFile, ImportPreview, ImportTunnels, SelectSaveFile, ExportTunnels, SetTunnelPinned, ConnectGroup, RenameGroup, GetIncludedConfigFiles, GetConnectionTools } from "../../bindings/ssh-tunnel-manager/app";
 import { EventsOn } from "../lib/runtime";
 import { showToast } from "./toast";
+import { askConfirm } from "./confirm";
+import { isLive } from "../lib/rowLayout.js";
 
 export const tunnels = writable<TunnelConfig[]>([]);
 export const statuses = writable<Record<string, StatusEvent>>({});
@@ -108,7 +110,33 @@ export async function connectTunnel(id: string): Promise<void> {
 }
 
 export async function disconnectTunnel(id: string): Promise<void> {
-  await DisconnectTunnel(id);
+  await requestDisconnect([id]);
+}
+
+/**
+ * Turns tunnels off. When tools run over their connections, the user is asked
+ * first, and disconnecting closes those tools. Returns false when cancelled.
+ */
+export async function requestDisconnect(ids: string[]): Promise<boolean> {
+  if (!ids.length) return true;
+  const open = (await GetConnectionTools(ids)) ?? [];
+  if (open.length) {
+    const names = new Set(open.map((tool) => tunnelName(tool.tunnelId)));
+    const accepted = await askConfirm({
+      title: `Disconnect ${[...names].join(", ")}?`,
+      message: `${open.length === 1 ? "This tool uses" : "These tools use"} the connection and will be closed:`,
+      items: open.map((tool) => tool.title),
+      confirmLabel: open.length === 1 ? "Disconnect and close it" : "Disconnect and close them",
+      danger: true,
+    });
+    if (!accepted) return false;
+  }
+  await Promise.all(ids.map((id) => DisconnectTunnel(id).catch((e) => console.warn("disconnect failed:", id, e))));
+  return true;
+}
+
+function tunnelName(id: string): string {
+  return get(tunnels).find((t) => t.id === id)?.name ?? id;
 }
 
 export async function setTunnelPinned(id: string, pinned: boolean): Promise<void> {
@@ -121,7 +149,8 @@ export async function connectGroup(group: string): Promise<void> {
 }
 
 export async function disconnectGroup(group: string): Promise<void> {
-  await DisconnectGroup(group);
+  // Every member, so failed ones are reset too.
+  await requestDisconnect(get(tunnels).filter((t) => t.group === group).map((t) => t.id));
 }
 
 export async function addGroup(name: string): Promise<void> {
@@ -136,10 +165,7 @@ export async function removeGroup(name: string): Promise<void> {
 
 export function disconnectAll(): void {
   const current = get(statuses);
-  for (const t of get(tunnels)) {
-    const status = current[t.id]?.status;
-    if (status === "connected" || status === "connecting" || status === "reconnecting") void DisconnectTunnel(t.id);
-  }
+  void requestDisconnect(get(tunnels).filter((t) => isLive(current[t.id]?.status)).map((t) => t.id));
 }
 
 export async function renameGroup(oldName: string, newName: string): Promise<void> {

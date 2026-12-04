@@ -17,6 +17,7 @@ Built with Go + [Wails 3](https://wails.io) + Svelte. Ships as a single binary (
 - **ProxyCommand / ProxyJump** — full support for bastion hosts
 - **Tool windows** — terminal, files, Docker, processes, disk, logs, remote desktop and screen sharing open in their own windows, which can sit on any screen; how they group into tabs is a setting
 - **Attach** — one button opens a session; it shows a menu only when a tunnel offers more than one, such as a terminal and a remote desktop or screen sharing
+- **Connections for tools** — a tool that runs over a tunnel's connection (Disk, Docker, htop, a remote desktop, screen sharing, or a terminal, files or the editor on a server behind the tunnel) connects a tunnel that is off and closes that connection with its last such tool; turn the tunnel on to keep it. Turning off a tunnel those tools use asks first and closes them
 - **Credentials** — named SSH, RDP and VNC logins saved in the OS keychain and reusable across tunnels and forwards
 - **Host key verification** — every connection checks the server against `~/.ssh/known_hosts` and the keys you accepted in the app. An unknown server shows its fingerprint and connects only after you trust it; a changed key stops the connection
 - **Saved logins** — one login for SSH, remote desktops and screen sharing, in the system keychain. A tunnel with a saved SSH login tries its key and agent first, and sends the password only after the server's host key is verified. A jump host never receives it and needs its own key or the agent
@@ -110,7 +111,7 @@ The icon colour indicates aggregate tunnel state:
 
 Tunnels that have a colour assigned show coloured dots overlaid on the icon.
 
-Each tunnel entry in the menu has a submenu with Connect / Disconnect and all local port addresses. Clicking a port address copies `127.0.0.1:<port>` to the clipboard.
+Each tunnel entry in the menu has a submenu with Connect / Disconnect and all local port addresses. Clicking a port address copies `127.0.0.1:<port>` to the clipboard. A tunnel connected only for open tools is marked ◑ and offers both: Connect keeps the connection after the tools close, and Disconnect asks in the manager window before closing those tools.
 
 When an update is available, an **⬆ Update to vX.Y.Z** item appears above the separator at the bottom of the menu.
 

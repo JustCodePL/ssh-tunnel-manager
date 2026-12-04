@@ -20,9 +20,12 @@ type Callbacks struct {
 	Quit       func()
 	Connect    func(id string) error
 	Disconnect func(id string) error
-	CopyToClip func(text string) error
-	GetTunnels func() []config.TunnelConfig
-	OnUpdate   func()
+	// DisconnectMany turns several tunnels off at once, so the app asks about
+	// their open tools once. Without it the tray calls Disconnect for each.
+	DisconnectMany func(ids []string) error
+	CopyToClip     func(text string) error
+	GetTunnels     func() []config.TunnelConfig
+	OnUpdate       func()
 	// AttachOptions lists what Attach can open for a tunnel, in menu order.
 	AttachOptions func(id string) []AttachOption
 	// Attach opens the chosen session.
@@ -129,7 +132,9 @@ func (t *Tray) HandleStatusEvent(event ssh.StatusEvent) {
 
 	t.RefreshMenu()
 
-	if !hadPrev {
+	// A connection only tools hold opens and closes with them, which the
+	// user sees in those windows.
+	if !hadPrev || event.HeldByTools || prev.HeldByTools {
 		return
 	}
 	switch event.Status {
@@ -303,11 +308,14 @@ func (t *Tray) BuildMenu(tunnels []config.TunnelConfig, statuses map[string]ssh.
 
 func (t *Tray) groupNode(group string, members []config.TunnelConfig, desktops []config.RemoteDesktop, statuses map[string]ssh.StatusEvent) Node {
 	ids := make([]string, len(members))
-	var connected int
+	var connected, on int
 	for i, tc := range members {
 		ids[i] = tc.ID
 		if s, ok := statuses[tc.ID]; ok && isActive(s.Status) {
 			connected++
+			if !s.HeldByTools {
+				on++
+			}
 		}
 	}
 	each := func(verb string, action func(string) error) func() {
@@ -321,11 +329,20 @@ func (t *Tray) groupNode(group string, members []config.TunnelConfig, desktops [
 		}
 	}
 	var children []Node
-	if connected < len(members) {
+	if on < len(members) {
 		children = append(children, Node{Label: "Connect All", OnClick: each("connecting", t.cb.Connect)})
 	}
 	if connected > 0 {
-		children = append(children, Node{Label: "Disconnect All", OnClick: each("disconnecting", t.cb.Disconnect)})
+		disconnectAll := each("disconnecting", t.cb.Disconnect)
+		if t.cb.DisconnectMany != nil {
+			disconnectAll = func() {
+				slog.Info("tray: disconnecting group", "group", group)
+				if err := t.cb.DisconnectMany(ids); err != nil {
+					slog.Error("tray: disconnecting group failed", "group", group, "error", err)
+				}
+			}
+		}
+		children = append(children, Node{Label: "Disconnect All", OnClick: disconnectAll})
 	}
 	for _, tc := range members {
 		children = append(children, t.tunnelNode(tc, statuses[tc.ID]))
@@ -371,14 +388,16 @@ func (t *Tray) tunnelNode(tc config.TunnelConfig, se ssh.StatusEvent) Node {
 	}
 	var tooltip, prefix string
 	var icon []byte
-	switch status {
-	case config.StatusConnected:
+	switch {
+	case se.HeldByTools && status == config.StatusConnected:
+		tooltip, prefix, icon = tc.Name+": open for its tools, closes with them", "◑ ", t.dots.green
+	case status == config.StatusConnected:
 		tooltip, prefix, icon = tc.Name+": connected", "● ", t.dots.green
-	case config.StatusConnecting:
+	case status == config.StatusConnecting:
 		tooltip, prefix, icon = tc.Name+": connecting", "◐ ", t.dots.blue
-	case config.StatusReconnecting:
+	case status == config.StatusReconnecting:
 		tooltip, prefix, icon = tc.Name+": reconnecting", "◌ ", t.dots.orange
-	case config.StatusError:
+	case status == config.StatusError:
 		errMsg := se.Error
 		if errMsg == "" {
 			errMsg = "unknown error"
@@ -390,6 +409,15 @@ func (t *Tray) tunnelNode(tc config.TunnelConfig, se ssh.StatusEvent) Node {
 
 	id, name := tc.ID, tc.Name
 	var children []Node
+	if se.HeldByTools && isActive(status) {
+		// Connect keeps the connection the tools opened after they close.
+		children = append(children, Node{Label: "Connect", Tooltip: "Keep the connection open after its tools close", OnClick: func() {
+			slog.Info("tray: keeping a tool connection", "tunnel", name)
+			if err := t.cb.Connect(id); err != nil {
+				slog.Error("tray: connect failed", "tunnel", name, "error", err)
+			}
+		}})
+	}
 	if isActive(status) {
 		children = append(children, Node{Label: "Disconnect", OnClick: func() {
 			slog.Info("tray: disconnecting tunnel", "tunnel", name)

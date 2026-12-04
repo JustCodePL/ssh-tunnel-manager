@@ -4,7 +4,7 @@
   import { tunnels, statuses, loading, groups, getStatus, connectGroup, disconnectGroup, renameGroup, includedConfigFiles, connectTunnel, disconnectTunnel, disconnectAll, addGroup, removeGroup } from "../stores/tunnels";
   import { capabilities, refreshCapabilities } from "../stores/capabilities";
   import { effective, settingsFor, attachOptionsFor } from "../stores/settings";
-  import { filterTunnels, groupTunnels, isOn, toolsIn, ROW_TOOLS } from "../lib/rowLayout.js";
+  import { filterTunnels, groupTunnels, isLive, isOn, toolsIn, ROW_TOOLS } from "../lib/rowLayout.js";
   import { openTool } from "../lib/openTool";
   import TunnelRow from "./TunnelRow.svelte";
   import Icon from "./Icon.svelte";
@@ -73,7 +73,7 @@
   $: emptyGroups = query.trim() || (filter !== "all" && !filter.startsWith("group:")) ? [] : $groups.filter((name) => filter === "all" || filter === `group:${name}`);
   $: sections = groupTunnels(visible, emptyGroups);
   $: flatVisible = sections.flatMap((s) => (collapsed[s.key] ? [] : s.tunnels));
-  $: liveCount = $tunnels.filter((t) => isOn(getStatus($statuses, t.id))).length;
+  $: liveCount = $tunnels.filter((t) => isLive(getStatus($statuses, t.id))).length;
   $: pinnedCount = $tunnels.filter((t) => t.pinned).length;
   $: unassignedCount = $tunnels.filter((t) => !t.group).length;
   $: groupNames = [...new Set([...$tunnels.map((t) => t.group), ...$groups].filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -132,7 +132,12 @@
   }
 
   function liveIn(list: { id: string }[]): number {
-    return list.filter((t) => isOn(getStatus($statuses, t.id))).length;
+    return list.filter((t) => isLive(getStatus($statuses, t.id))).length;
+  }
+
+  /** Tunnels turned on, leaving out connections only tools hold. */
+  function onIn(list: { id: string }[]): number {
+    return list.filter((t) => isOn(getStatus($statuses, t.id), $statuses[t.id]?.heldByTools)).length;
   }
 
   function startRename(group: string) {
@@ -187,7 +192,8 @@
       expanded = { ...expanded, [tunnel.id]: !expanded[tunnel.id] };
     } else if (event.key === " ") {
       event.preventDefault();
-      void (isOn(getStatus($statuses, tunnel.id)) ? disconnectTunnel(tunnel.id) : connectTunnel(tunnel.id));
+      const current = $statuses[tunnel.id];
+      void (isOn(current?.status, current?.heldByTools) ? disconnectTunnel(tunnel.id) : connectTunnel(tunnel.id));
     } else if (key === "t") {
       void openTool({ tool: "terminal", tunnelId: tunnel.id });
     } else if (key === "r" && attachOptions[tunnel.id]?.some((o) => o.protocol === "rdp")) {
@@ -283,6 +289,7 @@
 
   {#each sections as section (section.key)}
     {@const live = liveIn(section.tunnels)}
+    {@const on = onIn(section.tunnels)}
     <section data-testid="group" data-group={section.label}>
       <!-- svelte-ignore a11y-click-events-have-key-events -->
       <div class="band" role="button" tabindex="-1" on:click={() => toggleGroup(section.key)}>
@@ -308,11 +315,11 @@
         {#if section.group && !section.tunnels.length}
           <button type="button" class="band-action" data-testid="delete-group" on:click|stopPropagation={() => removeGroup(section.group)}>Delete group</button>
         {:else if section.group}
-          {#if live < section.tunnels.length}
+          {#if on < section.tunnels.length}
             <button type="button" class="band-action" on:click|stopPropagation={() => connectGroup(section.group)}>Connect all</button>
           {/if}
           {#if live > 0}
-            <button type="button" class="band-action" class:first={live === section.tunnels.length} on:click|stopPropagation={() => disconnectGroup(section.group)}>Disconnect all</button>
+            <button type="button" class="band-action" class:first={on === section.tunnels.length} on:click|stopPropagation={() => disconnectGroup(section.group)}>Disconnect all</button>
           {/if}
         {/if}
       </div>

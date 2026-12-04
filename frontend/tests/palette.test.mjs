@@ -53,3 +53,9 @@ test("a forward's Attach carries its target", () => {
   const vnc = searchActions(buildActions(state), "sharing mikrus")[0].run;
   assert.deepEqual(vnc.spec, { tool: "vnc", tunnelId: "g146" });
 });
+
+test("a connection only tools hold offers Connect", () => {
+  const labels = buildActions({ ...state, heldOf: (id) => id === "g146" }).map((a) => a.label);
+  assert.ok(labels.includes("Connect mikrus-g146"));
+  assert.ok(!labels.includes("Disconnect mikrus-g146"));
+});
