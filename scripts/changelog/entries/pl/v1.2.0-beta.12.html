@@ -1,0 +1,43 @@
+<article class="changelog-entry" id="v1.2.0-beta.12">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.12/">v1.2.0-beta.12</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 grudnia 2026</time></p>
+            <h3>Połączenia otwarte przez narzędzia zamykają się razem z nimi</h3>
+            <p>Narzędzie, które łączy wyłączony tunel, nie zostawia już otwartego połączenia po zamknięciu.</p>
+          </header>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Połączenia dla narzędzi</h4>
+              <p>Disk, Docker, htop, pulpit zdalny, udostępnianie ekranu oraz terminal, pliki i edytor na serwerze za tunelem działają przez połączenie SSH tunelu i łączą tunel, który jest wyłączony. Takie połączenie należy teraz do narzędzi: wiersz pokazuje pustą kropkę i napis <strong>for tools</strong>, przełącznik zostaje wyłączony, a połączenie zamyka się razem z ostatnim z tych narzędzi. Włączenie tunelu przełącznikiem, z zasobnika, przyciskiem <strong>Connect all</strong> grupy, z palety poleceń lub przez automatyczne łączenie sprawia, że połączenie jest Twoje i zostaje otwarte po zamknięciu narzędzi. Terminal i pliki na samym hoście oraz okno Logs mają własne połączenie albo nie potrzebują żadnego, więc ani nie otwierają, ani nie podtrzymują połączenia tunelu.</p>
+              <p>W zasobniku taki tunel ma znak półkola (◑) i opcje <strong>Connect</strong>, która zachowuje połączenie po zamknięciu narzędzi, oraz <strong>Disconnect</strong>.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png" alt="Karta Tunnels z rozwiniętym tunelem stage-a oznaczonym for tools, z pustą kropką, wyłączonym przełącznikiem i przyciskami Attach, Files, Logs, Disk, Docker i htop" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Rozłączanie pyta o otwarte narzędzia</h4>
+              <p>Wyłączenie tunelu, którego połączenia używają narzędzia, najpierw pyta w oknie z listą tych narzędzi i zamyka je po kliknięciu <strong>Disconnect and close it</strong>. <strong>Cancel</strong> zostawia tunel i narzędzia bez zmian. <strong>Disconnect all</strong> grupy pyta raz o wszystkie jej tunele, a zasobnik pyta przez główne okno.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.12/confirm-disconnect.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.12/confirm-disconnect.png" alt="Okno Disconnect stage-a? z informacją, że narzędzie Disk: stage-a używa połączenia i zostanie zamknięte, z przyciskami Cancel oraz Disconnect and close it" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>Jak z tego korzystać</h4>
+              <ul>
+                <li>Rozwiń wyłączony tunel na karcie <strong>Tunnels</strong> i otwórz <strong>Disk</strong>, <strong>Docker</strong> lub <strong>htop</strong>: wiersz pokaże <strong>for tools</strong>. Zamknij okno, a połączenie się zamknie.</li>
+                <li>Aby zachować połączenie po zamknięciu narzędzi, włącz przełącznik tunelu albo kliknij <strong>Connect</strong> w zasobniku.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Znane ograniczenia</h4>
+              <ul>
+                <li>Zrzuty ekranu pochodzą z wersji testowej w przeglądarce, bez natywnego paska tytułu. Menu zasobnika sprawdzono w testach automatycznych, nie na ekranie.</li>
+                <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.12" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+        </article>

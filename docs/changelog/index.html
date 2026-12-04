@@ -76,7 +76,8 @@
 
         <div class="changelog-layout">
           <nav class="changelog-history" aria-label="Release history">
-            <a href="../changelog/v1.2.0-beta.11/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Disk usage of Mac servers</span></a>
+            <a href="../changelog/v1.2.0-beta.12/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Connections opened by tools close with them</span></a>
+            <a href="../changelog/v1.2.0-beta.11/"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Disk usage of Mac servers</span></a>
             <a href="../changelog/v1.2.0-beta.10/"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU and RAM of Mac servers</span></a>
             <a href="../changelog/v1.2.0-beta.9/"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Remote desktops without SSH</span></a>
             <a href="../changelog/v1.2.0-beta.8/"><span class="changelog-history-version">v1.2.0-beta.8</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Faster screen sharing with a Mac</span></a>
@@ -123,51 +124,52 @@
             <a href="../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">First public release</span></a>
           </nav>
           <div class="changelog-content">
-        <article class="changelog-entry" id="v1.2.0-beta.11">
+        <article class="changelog-entry" id="v1.2.0-beta.12">
           <header class="changelog-entry-head">
-            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.11/">v1.2.0-beta.11</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 December 2026</time></p>
-            <h3>Disk usage of Mac servers</h3>
-            <p>The Disk window now works for hosts that run macOS, and a Linux server without <code>uname</code> keeps its CPU and RAM stats.</p>
+            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.12/">v1.2.0-beta.12</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 December 2026</time></p>
+            <h3>Connections opened by tools close with them</h3>
+            <p>A tool that connects a tunnel that is off no longer leaves the connection open after you close it.</p>
           </header>
-          <section class="feature-detail no-shot">
+          <section class="feature-detail">
             <div class="feature-detail-copy">
-              <h4>Disk window on macOS</h4>
-              <p>The Disk window ran <code>df -P -B1</code>, an option only GNU <code>df</code> has. On a Mac it showed <code>Process exited with status 64</code> on every refresh. The app now picks the <code>df</code> form from the server's system, detected once per connection for the host stats: <code>df -P -B1</code> on Linux, falling back to <code>df -P -k</code> where that fails (BusyBox), and <code>df -P -k</code> on macOS and other systems. A server whose <code>df</code> accepts none of them gets a message saying so instead of the bare exit status. On a Mac the window lists real volumes such as <code>/</code> and <code>/System/Volumes/Data</code> and leaves out <code>devfs</code>, automounter maps and macOS's helper volumes.</p>
+              <h4>Connections for tools</h4>
+              <p>Disk, Docker, htop, a remote desktop, screen sharing, and a terminal, files or the editor on a server behind the tunnel all run over the tunnel's SSH connection, and connect a tunnel that is off. That connection now belongs to the tools: the row shows a hollow dot and says <strong>for tools</strong>, its switch stays off, and the connection closes when the last of those tools closes. Turning the tunnel on, with the switch, the tray, a group's <strong>Connect all</strong>, the command palette or auto-connect, makes the connection yours, and it stays open after the tools close. A terminal or files on the host itself and the Logs window use their own connection or none, so they neither open nor hold the tunnel's connection.</p>
+              <p>In the tray such a tunnel is marked with a half circle (◑) and offers <strong>Connect</strong>, which keeps the connection after its tools close, and <strong>Disconnect</strong>.</p>
             </div>
+            <figure class="feature-detail-shots">
+              <a href="../assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png"><img src="../assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png" alt="The Tunnels tab with the expanded tunnel stage-a marked for tools, with a hollow dot, its switch off, and the Attach, Files, Logs, Disk, Docker and htop buttons" width="1100" height="760" loading="lazy" /></a>
+            </figure>
           </section>
-          <section class="feature-detail no-shot">
+          <section class="feature-detail">
             <div class="feature-detail-copy">
-              <h4>Stats on servers without uname</h4>
-              <p>Since the previous beta, a server where <code>uname -s</code> fails lost its CPU and RAM stats, process monitor and Disk window. The app now checks such a server for <code>/proc</code> and reads it as before.</p>
+              <h4>Disconnecting asks about open tools</h4>
+              <p>Turning off a tunnel whose connection tools use now asks first, in a dialog that lists those tools, and closes them when you click <strong>Disconnect and close it</strong>. <strong>Cancel</strong> leaves the tunnel and the tools as they are. A group's <strong>Disconnect all</strong> asks once for all its tunnels, and the tray asks through the main window.</p>
             </div>
-          </section>
-          <section class="feature-detail no-shot">
-            <div class="feature-detail-copy">
-              <h4>htop button</h4>
-              <p>The <strong>htop</strong> button opens the process monitor, which reads <code>/proc</code>. It now appears only on servers that have <code>/proc</code>, so a Mac with htop from Homebrew no longer shows a button that cannot work.</p>
-            </div>
+            <figure class="feature-detail-shots">
+              <a href="../assets/changelog/v1.2.0-beta.12/confirm-disconnect.png"><img src="../assets/changelog/v1.2.0-beta.12/confirm-disconnect.png" alt="The Disconnect stage-a? dialog saying that the Disk: stage-a tool uses the connection and will be closed, with the Cancel and Disconnect and close it buttons" width="1100" height="760" loading="lazy" /></a>
+            </figure>
           </section>
           <div class="changelog-notes">
             <div>
               <h4>How to use it</h4>
               <ul>
-                <li>Connect a host that runs macOS, expand it in the <strong>Tunnels</strong> tab and open <strong>Disk</strong>: its volumes appear with their sizes.</li>
+                <li>Expand a tunnel that is off in the <strong>Tunnels</strong> tab and open <strong>Disk</strong>, <strong>Docker</strong> or <strong>htop</strong>: the row says <strong>for tools</strong>. Close the window and the connection closes.</li>
+                <li>To keep the connection after the tools close, turn the tunnel's switch on, or click <strong>Connect</strong> in the tray.</li>
               </ul>
             </div>
             <div>
               <h4>Known limits</h4>
               <ul>
-                <li>There are no screenshots: the Disk window looks the same as for a Linux server. It was checked against the SSH server of a Mac running macOS 13, where it listed <code>/</code> and <code>/System/Volumes/Data</code> with the right sizes. Other macOS versions were not tested.</li>
-                <li>The process monitor still needs <code>/proc</code>, so it is not available for Mac servers.</li>
+                <li>The screenshots come from the test build in a browser, without the native title bar. The tray menu was checked in automated tests, not on screen.</li>
                 <li>The limits of the previous beta still apply.</li>
               </ul>
             </div>
           </div>
-          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.11" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.12" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
         </article>
             <nav class="changelog-pager" aria-label="Older and newer releases">
               <span class="changelog-pager-newer"></span>
-              <a href="../changelog/v1.2.0-beta.10/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.10</span></a>
+              <a href="../changelog/v1.2.0-beta.11/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.11</span></a>
             </nav>
           </div>
         </div>

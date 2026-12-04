@@ -1,0 +1,43 @@
+<article class="changelog-entry" id="v1.2.0-beta.12">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.12/">v1.2.0-beta.12</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 December 2026</time></p>
+            <h3>Connections opened by tools close with them</h3>
+            <p>A tool that connects a tunnel that is off no longer leaves the connection open after you close it.</p>
+          </header>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Connections for tools</h4>
+              <p>Disk, Docker, htop, a remote desktop, screen sharing, and a terminal, files or the editor on a server behind the tunnel all run over the tunnel's SSH connection, and connect a tunnel that is off. That connection now belongs to the tools: the row shows a hollow dot and says <strong>for tools</strong>, its switch stays off, and the connection closes when the last of those tools closes. Turning the tunnel on, with the switch, the tray, a group's <strong>Connect all</strong>, the command palette or auto-connect, makes the connection yours, and it stays open after the tools close. A terminal or files on the host itself and the Logs window use their own connection or none, so they neither open nor hold the tunnel's connection.</p>
+              <p>In the tray such a tunnel is marked with a half circle (◑) and offers <strong>Connect</strong>, which keeps the connection after its tools close, and <strong>Disconnect</strong>.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png" alt="The Tunnels tab with the expanded tunnel stage-a marked for tools, with a hollow dot, its switch off, and the Attach, Files, Logs, Disk, Docker and htop buttons" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Disconnecting asks about open tools</h4>
+              <p>Turning off a tunnel whose connection tools use now asks first, in a dialog that lists those tools, and closes them when you click <strong>Disconnect and close it</strong>. <strong>Cancel</strong> leaves the tunnel and the tools as they are. A group's <strong>Disconnect all</strong> asks once for all its tunnels, and the tray asks through the main window.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="@ROOT@/assets/changelog/v1.2.0-beta.12/confirm-disconnect.png"><img src="@ROOT@/assets/changelog/v1.2.0-beta.12/confirm-disconnect.png" alt="The Disconnect stage-a? dialog saying that the Disk: stage-a tool uses the connection and will be closed, with the Cancel and Disconnect and close it buttons" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>How to use it</h4>
+              <ul>
+                <li>Expand a tunnel that is off in the <strong>Tunnels</strong> tab and open <strong>Disk</strong>, <strong>Docker</strong> or <strong>htop</strong>: the row says <strong>for tools</strong>. Close the window and the connection closes.</li>
+                <li>To keep the connection after the tools close, turn the tunnel's switch on, or click <strong>Connect</strong> in the tray.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Known limits</h4>
+              <ul>
+                <li>The screenshots come from the test build in a browser, without the native title bar. The tray menu was checked in automated tests, not on screen.</li>
+                <li>The limits of the previous beta still apply.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.12" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+        </article>
