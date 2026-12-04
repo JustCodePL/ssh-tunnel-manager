@@ -76,7 +76,8 @@
 
         <div class="changelog-layout">
           <nav class="changelog-history" aria-label="Historia aktualizacji">
-            <a href="../changelog/v1.2.0-beta.10/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU i RAM serwerów z macOS</span></a>
+            <a href="../changelog/v1.2.0-beta.11/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Zajętość dysków serwerów z macOS</span></a>
+            <a href="../changelog/v1.2.0-beta.10/"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU i RAM serwerów z macOS</span></a>
             <a href="../changelog/v1.2.0-beta.9/"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Zdalne pulpity bez SSH</span></a>
             <a href="../changelog/v1.2.0-beta.8/"><span class="changelog-history-version">v1.2.0-beta.8</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Szybsze udostępnianie ekranu Maca</span></a>
             <a href="../changelog/v1.2.0-beta.7/"><span class="changelog-history-version">v1.2.0-beta.7</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Poprawki zawieszających się logowań: agent SSH i ProxyCommand</span></a>
@@ -122,45 +123,51 @@
             <a href="../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Pierwsze publiczne wydanie</span></a>
           </nav>
           <div class="changelog-content">
-        <article class="changelog-entry" id="v1.2.0-beta.10">
+        <article class="changelog-entry" id="v1.2.0-beta.11">
           <header class="changelog-entry-head">
-            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.10/">v1.2.0-beta.10</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-01">1 grudnia 2026</time></p>
-            <h3>CPU i RAM serwerów z macOS</h3>
-            <p>Hosty z macOS pokazują teraz zużycie CPU i RAM, a panel CPU i RAM nie zgłasza już błędu przy każdym odświeżeniu, gdy aplikacja jest z nimi połączona.</p>
+            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.11/">v1.2.0-beta.11</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 grudnia 2026</time></p>
+            <h3>Zajętość dysków serwerów z macOS</h3>
+            <p>Okno Disk działa teraz dla hostów z macOS, a serwer z Linuksem bez <code>uname</code> zachowuje statystyki CPU i RAM.</p>
           </header>
           <section class="feature-detail no-shot">
             <div class="feature-detail-copy">
-              <h4>Statystyki hosta na macOS</h4>
-              <p>Panel CPU i RAM czytał dotąd <code>/proc</code>, który ma tylko Linux. Na Macu polecenie kończyło się błędem przy każdym odświeżeniu (domyślnie co 3 sekundy), a log zapełniał się wpisami <code>Process exited with status 1</code> (<a href="https://github.com/JustCodePL/ssh-tunnel-manager/issues/76">#76</a>). Teraz aplikacja raz na połączenie pyta serwer o system poleceniem <code>uname -s</code>. Statystyki serwerów z Linuksem aplikacja odczytuje z <code>/proc</code>, jak wcześniej, a serwerów z macOS poleceniami <code>sysctl</code>, <code>vm_stat</code> i <code>top</code>. Panel wygląda tak samo jak dla Linuksa. Na innych systemach aplikacja nie uruchamia żadnego polecenia statystyk i panel ich nie pokazuje. Nieudane polecenie statystyk trafia do logu raz na połączenie, a nie przy każdym odświeżeniu.</p>
+              <h4>Okno Disk na macOS</h4>
+              <p>Okno Disk uruchamiało <code>df -P -B1</code>, czyli opcję, którą ma tylko <code>df</code> z GNU. Na Macu przy każdym odświeżeniu pokazywało <code>Process exited with status 64</code>. Teraz aplikacja dobiera postać <code>df</code> do systemu serwera, wykrywanego raz na połączenie na potrzeby statystyk hosta: <code>df -P -B1</code> na Linuksie, a gdy to zawiedzie (BusyBox), <code>df -P -k</code>; na macOS i innych systemach <code>df -P -k</code>. Gdy <code>df</code> na serwerze nie przyjmuje żadnej z nich, okno mówi o tym wprost zamiast pokazywać sam kod wyjścia. Na Macu okno pokazuje prawdziwe woluminy, takie jak <code>/</code> i <code>/System/Volumes/Data</code>, i pomija <code>devfs</code>, mapy automountera oraz pomocnicze woluminy macOS.</p>
             </div>
           </section>
           <section class="feature-detail no-shot">
             <div class="feature-detail-copy">
-              <h4>Monitor procesów na serwerach bez /proc</h4>
-              <p>Monitor procesów pod przyciskiem <strong>htop</strong>, który pojawia się, gdy serwer ma htop, nadal czyta <code>/proc</code>. Na serwerze bez <code>/proc</code> podaje teraz, jaki system działa na serwerze, zamiast pokazywać błąd przy każdym odświeżeniu.</p>
+              <h4>Statystyki na serwerach bez uname</h4>
+              <p>Od poprzedniej bety serwer, na którym <code>uname -s</code> kończy się błędem, tracił statystyki CPU i RAM, monitor procesów i okno Disk. Teraz aplikacja sprawdza na takim serwerze <code>/proc</code> i czyta go jak wcześniej.</p>
+            </div>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Przycisk htop</h4>
+              <p>Przycisk <strong>htop</strong> otwiera monitor procesów, który czyta <code>/proc</code>. Pojawia się teraz tylko na serwerach z <code>/proc</code>, więc Mac z htop z Homebrew nie pokazuje już przycisku, który nie może działać.</p>
             </div>
           </section>
           <div class="changelog-notes">
             <div>
               <h4>Jak z tego korzystać</h4>
               <ul>
-                <li>Połącz się z hostem z macOS i rozwiń go na karcie <strong>Tunnels</strong>: CPU i RAM pojawią się tak jak dla serwera z Linuksem.</li>
+                <li>Połącz się z hostem z macOS, rozwiń go na karcie <strong>Tunnels</strong> i otwórz <strong>Disk</strong>: pojawią się jego woluminy z rozmiarami.</li>
               </ul>
             </div>
             <div>
               <h4>Znane ograniczenia</h4>
               <ul>
-                <li>Brak zrzutów ekranu: panel wygląda tak samo jak dla serwera z Linuksem. Polecenie statystyk uruchomiono na Macu z macOS 13 i jego wynik pokazał poprawną całkowitą ilość RAM oraz wartość CPU; zajętego RAM i CPU nie porównano z Monitorem aktywności. Testy automatyczne używają serwera testowego, który naśladuje macOS. Przed tym wydaniem aplikacja nie łączyła się przez SSH z prawdziwym Makiem.</li>
-                <li>Monitor procesów nadal wymaga <code>/proc</code>. Okno Disk uruchamia <code>df</code> z opcją, której nie ma <code>df</code> w macOS, więc dla Maca pokazuje błąd (<code>Process exited with status 1</code>) przy każdym odświeżeniu, dopóki jest otwarte.</li>
+                <li>Brak zrzutów ekranu: okno Disk wygląda tak samo jak dla serwera z Linuksem. Sprawdzono je na serwerze SSH Maca z macOS 13, gdzie pokazało <code>/</code> i <code>/System/Volumes/Data</code> z poprawnymi rozmiarami. Innych wersji macOS nie testowano.</li>
+                <li>Monitor procesów nadal wymaga <code>/proc</code>, więc dla serwerów z macOS jest niedostępny.</li>
                 <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
               </ul>
             </div>
           </div>
-          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.10" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.11" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
         </article>
             <nav class="changelog-pager" aria-label="Starsze i nowsze wydania">
               <span class="changelog-pager-newer"></span>
-              <a href="../changelog/v1.2.0-beta.9/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.9</span></a>
+              <a href="../changelog/v1.2.0-beta.10/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.10</span></a>
             </nav>
           </div>
         </div>

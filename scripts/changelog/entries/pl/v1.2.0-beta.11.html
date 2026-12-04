@@ -1,0 +1,42 @@
+<article class="changelog-entry" id="v1.2.0-beta.11">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.11/">v1.2.0-beta.11</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 grudnia 2026</time></p>
+            <h3>Zajętość dysków serwerów z macOS</h3>
+            <p>Okno Disk działa teraz dla hostów z macOS, a serwer z Linuksem bez <code>uname</code> zachowuje statystyki CPU i RAM.</p>
+          </header>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Okno Disk na macOS</h4>
+              <p>Okno Disk uruchamiało <code>df -P -B1</code>, czyli opcję, którą ma tylko <code>df</code> z GNU. Na Macu przy każdym odświeżeniu pokazywało <code>Process exited with status 64</code>. Teraz aplikacja dobiera postać <code>df</code> do systemu serwera, wykrywanego raz na połączenie na potrzeby statystyk hosta: <code>df -P -B1</code> na Linuksie, a gdy to zawiedzie (BusyBox), <code>df -P -k</code>; na macOS i innych systemach <code>df -P -k</code>. Gdy <code>df</code> na serwerze nie przyjmuje żadnej z nich, okno mówi o tym wprost zamiast pokazywać sam kod wyjścia. Na Macu okno pokazuje prawdziwe woluminy, takie jak <code>/</code> i <code>/System/Volumes/Data</code>, i pomija <code>devfs</code>, mapy automountera oraz pomocnicze woluminy macOS.</p>
+            </div>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Statystyki na serwerach bez uname</h4>
+              <p>Od poprzedniej bety serwer, na którym <code>uname -s</code> kończy się błędem, tracił statystyki CPU i RAM, monitor procesów i okno Disk. Teraz aplikacja sprawdza na takim serwerze <code>/proc</code> i czyta go jak wcześniej.</p>
+            </div>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Przycisk htop</h4>
+              <p>Przycisk <strong>htop</strong> otwiera monitor procesów, który czyta <code>/proc</code>. Pojawia się teraz tylko na serwerach z <code>/proc</code>, więc Mac z htop z Homebrew nie pokazuje już przycisku, który nie może działać.</p>
+            </div>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>Jak z tego korzystać</h4>
+              <ul>
+                <li>Połącz się z hostem z macOS, rozwiń go na karcie <strong>Tunnels</strong> i otwórz <strong>Disk</strong>: pojawią się jego woluminy z rozmiarami.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Znane ograniczenia</h4>
+              <ul>
+                <li>Brak zrzutów ekranu: okno Disk wygląda tak samo jak dla serwera z Linuksem. Sprawdzono je na serwerze SSH Maca z macOS 13, gdzie pokazało <code>/</code> i <code>/System/Volumes/Data</code> z poprawnymi rozmiarami. Innych wersji macOS nie testowano.</li>
+                <li>Monitor procesów nadal wymaga <code>/proc</code>, więc dla serwerów z macOS jest niedostępny.</li>
+                <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.11" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+        </article>
