@@ -76,7 +76,8 @@
 
         <div class="changelog-layout">
           <nav class="changelog-history" aria-label="Release history">
-            <a href="../changelog/v1.2.0-beta.12/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Connections opened by tools close with them</span></a>
+            <a href="../changelog/v1.2.0-beta.13/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.13</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Shared clipboard with a Mac</span></a>
+            <a href="../changelog/v1.2.0-beta.12/"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Connections opened by tools close with them</span></a>
             <a href="../changelog/v1.2.0-beta.11/"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Disk usage of Mac servers</span></a>
             <a href="../changelog/v1.2.0-beta.10/"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU and RAM of Mac servers</span></a>
             <a href="../changelog/v1.2.0-beta.9/"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Remote desktops without SSH</span></a>
@@ -124,52 +125,42 @@
             <a href="../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">First public release</span></a>
           </nav>
           <div class="changelog-content">
-        <article class="changelog-entry" id="v1.2.0-beta.12">
+        <article class="changelog-entry" id="v1.2.0-beta.13">
           <header class="changelog-entry-head">
-            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.12/">v1.2.0-beta.12</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 December 2026</time></p>
-            <h3>Connections opened by tools close with them</h3>
-            <p>A tool that connects a tunnel that is off no longer leaves the connection open after you close it.</p>
+            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.13/">v1.2.0-beta.13</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-10">10 December 2026</time></p>
+            <h3>Shared clipboard with a Mac</h3>
+            <p>Text copied on this computer or on a Mac now crosses the built-in screen sharing in both directions.</p>
           </header>
-          <section class="feature-detail">
+          <section class="feature-detail no-shot">
             <div class="feature-detail-copy">
-              <h4>Connections for tools</h4>
-              <p>Disk, Docker, htop, a remote desktop, screen sharing, and a terminal, files or the editor on a server behind the tunnel all run over the tunnel's SSH connection, and connect a tunnel that is off. That connection now belongs to the tools: the row shows a hollow dot and says <strong>for tools</strong>, its switch stays off, and the connection closes when the last of those tools closes. Turning the tunnel on, with the switch, the tray, a group's <strong>Connect all</strong>, the command palette or auto-connect, makes the connection yours, and it stays open after the tools close. A terminal or files on the host itself and the Logs window use their own connection or none, so they neither open nor hold the tunnel's connection.</p>
-              <p>In the tray such a tunnel is marked with a half circle (◑) and offers <strong>Connect</strong>, which keeps the connection after its tools close, and <strong>Disconnect</strong>.</p>
+              <h4>Clipboard with macOS Screen Sharing</h4>
+              <p>macOS Screen Sharing ignores the clipboard messages of VNC, so until now the shared clipboard never reached a Mac. The app now exchanges text through the Mac's own pasteboard messages, Unicode included. When the viewer gets focus, text copied on this computer goes to the Mac, and text copied on the Mac comes to this computer, in the directions the tunnel's <strong>Shared clipboard</strong> setting allows at that moment. A copy without text, such as a picture, is not fetched from the Mac, so it does not cross the tunnel. Other VNC servers keep the clipboard they had.</p>
             </div>
-            <figure class="feature-detail-shots">
-              <a href="../assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png"><img src="../assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png" alt="The Tunnels tab with the expanded tunnel stage-a marked for tools, with a hollow dot, its switch off, and the Attach, Files, Logs, Disk, Docker and htop buttons" width="1100" height="760" loading="lazy" /></a>
-            </figure>
-          </section>
-          <section class="feature-detail">
-            <div class="feature-detail-copy">
-              <h4>Disconnecting asks about open tools</h4>
-              <p>Turning off a tunnel whose connection tools use now asks first, in a dialog that lists those tools, and closes them when you click <strong>Disconnect and close it</strong>. <strong>Cancel</strong> leaves the tunnel and the tools as they are. A group's <strong>Disconnect all</strong> asks once for all its tunnels, and the tray asks through the main window.</p>
-            </div>
-            <figure class="feature-detail-shots">
-              <a href="../assets/changelog/v1.2.0-beta.12/confirm-disconnect.png"><img src="../assets/changelog/v1.2.0-beta.12/confirm-disconnect.png" alt="The Disconnect stage-a? dialog saying that the Disk: stage-a tool uses the connection and will be closed, with the Cancel and Disconnect and close it buttons" width="1100" height="760" loading="lazy" /></a>
-            </figure>
           </section>
           <div class="changelog-notes">
             <div>
               <h4>How to use it</h4>
               <ul>
-                <li>Expand a tunnel that is off in the <strong>Tunnels</strong> tab and open <strong>Disk</strong>, <strong>Docker</strong> or <strong>htop</strong>: the row says <strong>for tools</strong>. Close the window and the connection closes.</li>
-                <li>To keep the connection after the tools close, turn the tunnel's switch on, or click <strong>Connect</strong> in the tray.</li>
+                <li>Open a Mac's screen sharing from <strong>Attach</strong>, copy text on the Mac, and paste it on this computer.</li>
+                <li>Copy text on this computer, click into the viewer, and paste it on the Mac.</li>
+                <li>To limit the direction, choose <strong>Both ways</strong>, <strong>To remote</strong>, <strong>From remote</strong> or <strong>Off</strong> under <strong>Shared clipboard</strong> in the tunnel's settings.</li>
               </ul>
             </div>
             <div>
               <h4>Known limits</h4>
               <ul>
-                <li>The screenshots come from the test build in a browser, without the native title bar. The tray menu was checked in automated tests, not on screen.</li>
+                <li>The clipboard was checked against the real Screen Sharing of macOS 13 through the app's bridge with a test client, not by copying and pasting in the app's window.</li>
+                <li>It carries text only, through Apple's undocumented pasteboard messages; a later macOS may change them.</li>
+                <li>Nothing on screen changed, so this entry has no screenshot.</li>
                 <li>The limits of the previous beta still apply.</li>
               </ul>
             </div>
           </div>
-          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.12" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.13" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
         </article>
             <nav class="changelog-pager" aria-label="Older and newer releases">
               <span class="changelog-pager-newer"></span>
-              <a href="../changelog/v1.2.0-beta.11/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.11</span></a>
+              <a href="../changelog/v1.2.0-beta.12/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.12</span></a>
             </nav>
           </div>
         </div>

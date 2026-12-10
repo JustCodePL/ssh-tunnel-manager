@@ -1,0 +1,33 @@
+<article class="changelog-entry" id="v1.2.0-beta.13">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.13/">v1.2.0-beta.13</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-10">10 grudnia 2026</time></p>
+            <h3>Wspólny schowek z Makiem</h3>
+            <p>Tekst skopiowany na tym komputerze albo na Macu przechodzi teraz przez wbudowane udostępnianie ekranu w obie strony.</p>
+          </header>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Schowek z Udostępnianiem ekranu w macOS</h4>
+              <p>Udostępnianie ekranu w macOS ignoruje komunikaty schowka VNC, więc dotąd wspólny schowek nie docierał do Maca. Aplikacja wymienia teraz tekst przez własne komunikaty schowka Maca, także z polskimi znakami. Gdy podgląd dostaje fokus, tekst skopiowany na tym komputerze trafia na Maca, a tekst skopiowany na Macu trafia na ten komputer, w kierunkach, na które w danej chwili pozwala ustawienie tunelu <strong>Shared clipboard</strong>. Kopii bez tekstu, na przykład obrazka, aplikacja nie pobiera z Maca, więc nie idzie ona przez tunel. Inne serwery VNC mają schowek taki jak dotąd.</p>
+            </div>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>Jak z tego korzystać</h4>
+              <ul>
+                <li>Otwórz udostępnianie ekranu Maca z <strong>Attach</strong>, skopiuj tekst na Macu i wklej go na tym komputerze.</li>
+                <li>Skopiuj tekst na tym komputerze, kliknij w podgląd i wklej go na Macu.</li>
+                <li>Aby ograniczyć kierunek, wybierz <strong>Both ways</strong>, <strong>To remote</strong>, <strong>From remote</strong> albo <strong>Off</strong> przy <strong>Shared clipboard</strong> w ustawieniach tunelu.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Znane ograniczenia</h4>
+              <ul>
+                <li>Schowek sprawdzono z prawdziwym Udostępnianiem ekranu w macOS 13 przez mostek aplikacji i klienta testowego, a nie kopiując i wklejając w oknie aplikacji.</li>
+                <li>Przenosi tylko tekst, przez nieudokumentowane komunikaty schowka Apple; nowszy macOS może je zmienić.</li>
+                <li>Na ekranie nic się nie zmieniło, więc ten wpis nie ma zrzutu ekranu.</li>
+                <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.13" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+        </article>
