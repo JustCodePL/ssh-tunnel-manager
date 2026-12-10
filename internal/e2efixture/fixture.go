@@ -479,6 +479,22 @@ func answerRFBClient(channel io.ReadWriter) {
 				return
 			}
 			skip = int(binary.BigEndian.Uint32(header[3:]))
+		// Apple's own messages, which the app sends macOS Screen Sharing to
+		// share its pasteboard. The fixture's pasteboard stays empty.
+		case 0x21: // ViewerInfo
+			header := make([]byte, 3)
+			if _, err := io.ReadFull(channel, header); err != nil {
+				return
+			}
+			skip = int(binary.BigEndian.Uint16(header[1:]))
+		case 0x15, 0x0b: // AutoPasteboard, FetchPasteboard
+			skip = 7
+		case 0x1f: // Pasteboard
+			header := make([]byte, 15)
+			if _, err := io.ReadFull(channel, header); err != nil {
+				return
+			}
+			skip = int(binary.BigEndian.Uint32(header[11:]))
 		default:
 			return
 		}

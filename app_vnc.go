@@ -12,6 +12,7 @@ import (
 
 	"ssh-tunnel-manager/internal/config"
 	"ssh-tunnel-manager/internal/keychain"
+	"ssh-tunnel-manager/internal/prefs"
 	"ssh-tunnel-manager/internal/ssh"
 	"ssh-tunnel-manager/internal/vnc"
 )
@@ -30,6 +31,15 @@ const (
 	// address outside private networks.
 	vncConfirmPublic = "confirm-public"
 )
+
+// eventVNCClipboard carries text copied on a Mac shown in a VNC session.
+const eventVNCClipboard = "vnc:clipboard"
+
+// VNCClipboard is text copied on the Mac of a VNC session.
+type VNCClipboard struct {
+	SessionID string `json:"sessionId"`
+	Text      string `json:"text"`
+}
 
 // vncHostAddress is where a host's own VNC server, such as macOS Screen
 // Sharing, is reached: its loopback, through its SSH connection. A server on
@@ -79,6 +89,10 @@ type VNCConnection struct {
 	Apple bool `json:"apple,omitempty"`
 	// ReducedColor is true when the session shows 16-bit colour.
 	ReducedColor bool `json:"reducedColor,omitempty"`
+	// Clipboard is true when the session shares the clipboard through the
+	// app, with SendVNCClipboard and the "vnc:clipboard" event, instead of the
+	// web client's own messages, which macOS Screen Sharing ignores.
+	Clipboard bool `json:"clipboard,omitempty"`
 	// PublicAddress is the address outside private networks a "confirm-public"
 	// outcome asks about.
 	PublicAddress string `json:"publicAddress,omitempty"`
@@ -197,6 +211,7 @@ func (a *App) OpenVNC(tunnelID string, target ForwardTarget, login VNCLogin) (*V
 		},
 		Credentials: credentials,
 		FullColor:   a.prefs.Get().VNCFullColor[key],
+		Clipboard:   a.vncClipboard(tunnelID),
 	})
 	if err != nil {
 		return vncLoginOutcome(err, credentials, address)
@@ -214,7 +229,34 @@ func (a *App) OpenVNC(tunnelID string, target ForwardTarget, login VNCLogin) (*V
 		ProxyAddress: session.ProxyAddress,
 		Apple:        session.Apple,
 		ReducedColor: session.ReducedColor,
+		Clipboard:    session.Clipboard,
 	}, nil
+}
+
+// vncClipboard shares a Mac's pasteboard in the directions the tunnel's
+// clipboard setting allows when the text moves, so a changed setting applies
+// to running sessions too.
+func (a *App) vncClipboard(tunnelID string) *vnc.ClipboardSync {
+	return &vnc.ClipboardSync{
+		Allowed: func() (bool, bool) {
+			mode := a.effectiveTunnelSettings(tunnelID).Clipboard
+			return mode == prefs.ClipboardBoth || mode == prefs.ClipboardTo,
+				mode == prefs.ClipboardBoth || mode == prefs.ClipboardFrom
+		},
+		Received: func(sessionID, text string) {
+			a.emitToSession(sessionID, eventVNCClipboard, VNCClipboard{SessionID: sessionID, Text: text})
+		},
+	}
+}
+
+// SendVNCClipboard puts text on the pasteboard of the Mac a VNC session shows.
+// Only sessions opened with Clipboard set take it, and only while the
+// tunnel's clipboard setting sends text to the remote side.
+func (a *App) SendVNCClipboard(sessionID, text string) error {
+	if a.vncBridge == nil {
+		return vnc.ErrClipboardNotShared
+	}
+	return a.vncBridge.SendClipboard(sessionID, text)
 }
 
 // confirmPublicVNC asks before an unencrypted VNC connection without SSH goes

@@ -41,6 +41,10 @@ type Target struct {
 	// FullColor keeps 32-bit colour for macOS Screen Sharing, which otherwise
 	// gets 16-bit colour to send half the data.
 	FullColor bool
+	// Clipboard shares text with the pasteboard of macOS Screen Sharing,
+	// which VNC's own clipboard messages do not reach. Nil leaves the Mac's
+	// pasteboard alone. Other servers keep VNC's clipboard messages.
+	Clipboard *ClipboardSync
 }
 
 // ErrHandshakeTimeout means the server did not finish the handshake in time.
@@ -59,6 +63,10 @@ type Session struct {
 	// ReducedColor is true when the session asks the server for 16-bit
 	// colour.
 	ReducedColor bool `json:"reducedColor"`
+	// Clipboard is true when the session shares the clipboard through
+	// SendClipboard and Target.Clipboard instead of the client's own
+	// messages.
+	Clipboard bool `json:"clipboard"`
 }
 
 type pendingSession struct {
@@ -68,6 +76,16 @@ type pendingSession struct {
 	// reduceColor asks the server for 16-bit colour and converts it for the
 	// client.
 	reduceColor bool
+	// clipboard shares the Mac's pasteboard; nil for other servers.
+	clipboard *ClipboardSync
+}
+
+// activeSession is a session whose client has connected.
+type activeSession struct {
+	cancel context.CancelFunc
+	// pasteboard is set once the client has connected, for sessions that
+	// share the Mac's pasteboard.
+	pasteboard *pasteboardSync
 }
 
 // Bridge serves the loopback WebSocket used by VNC sessions. It connects to
@@ -81,7 +99,7 @@ type Bridge struct {
 	server   *http.Server
 	upgrader websocket.Upgrader
 	pending  map[string]*pendingSession
-	active   map[string]context.CancelFunc
+	active   map[string]*activeSession
 	closed   bool
 }
 
@@ -91,7 +109,7 @@ func NewBridge(allowDevOrigins bool) *Bridge {
 	b := &Bridge{
 		allowDevOrigins: allowDevOrigins,
 		pending:         make(map[string]*pendingSession),
-		active:          make(map[string]context.CancelFunc),
+		active:          make(map[string]*activeSession),
 	}
 	b.upgrader = websocket.Upgrader{
 		ReadBufferSize:  relayBufferSize,
@@ -165,10 +183,15 @@ func (b *Bridge) Open(ctx context.Context, target Target) (Session, error) {
 		return Session{}, err
 	}
 	reduce := result.Apple && !target.FullColor
-	session, err := b.register(server, reduce)
+	var clipboard *ClipboardSync
+	if result.Apple {
+		clipboard = target.Clipboard
+	}
+	session, err := b.register(server, reduce, clipboard)
 	session.Authenticated = result.Authenticated
 	session.Apple = result.Apple
 	session.ReducedColor = reduce
+	session.Clipboard = clipboard != nil
 	return session, err
 }
 
@@ -176,7 +199,7 @@ func (b *Bridge) Open(ctx context.Context, target Target) (Session, error) {
 // the client's ClientInit, until the client claims it. The bridge owns server
 // from then on: it is closed when the session ends, or when the client does
 // not connect in time.
-func (b *Bridge) register(server net.Conn, reduceColor bool) (Session, error) {
+func (b *Bridge) register(server net.Conn, reduceColor bool, clipboard *ClipboardSync) (Session, error) {
 	fail := func(err error) (Session, error) {
 		server.Close()
 		return Session{}, err
@@ -200,6 +223,7 @@ func (b *Bridge) register(server net.Conn, reduceColor bool) (Session, error) {
 		server:      server,
 		timer:       time.AfterFunc(tokenLifetime, func() { b.expire(token) }),
 		reduceColor: reduceColor,
+		clipboard:   clipboard,
 	}
 	port := b.listener.Addr().(*net.TCPAddr).Port
 	return Session{
@@ -232,9 +256,26 @@ func (b *Bridge) CloseSession(id string) {
 			session.server.Close()
 		}
 	}
-	if cancel, ok := b.active[id]; ok {
-		cancel()
+	if active, ok := b.active[id]; ok {
+		active.cancel()
 	}
+}
+
+// SendClipboard puts text on the pasteboard of the Mac a running session
+// shows. It returns ErrClipboardNotShared for a session that does not share
+// the clipboard through the app, or not towards the Mac at the moment.
+func (b *Bridge) SendClipboard(id, text string) error {
+	b.mu.Lock()
+	active, ok := b.active[id]
+	var pasteboard *pasteboardSync
+	if ok {
+		pasteboard = active.pasteboard
+	}
+	b.mu.Unlock()
+	if pasteboard == nil {
+		return ErrClipboardNotShared
+	}
+	return pasteboard.send(text)
 }
 
 // Close ends all sessions and stops the listener.
@@ -247,8 +288,8 @@ func (b *Bridge) Close() {
 		session.server.Close()
 	}
 	b.pending = make(map[string]*pendingSession)
-	for _, cancel := range b.active {
-		cancel()
+	for _, active := range b.active {
+		active.cancel()
 	}
 	if b.server != nil {
 		_ = b.server.Close()
@@ -272,7 +313,7 @@ func (b *Bridge) claim(token string, cancel context.CancelFunc) (*pendingSession
 		session.server.Close()
 		return nil, false
 	}
-	b.active[session.id] = cancel
+	b.active[session.id] = &activeSession{cancel: cancel}
 	return session, true
 }
 
@@ -304,7 +345,20 @@ func (b *Bridge) handle(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 	conn.SetReadLimit(maxClientMessage)
 
-	if err := runSession(ctx, conn, session.server, session.reduceColor); err != nil && ctx.Err() == nil {
+	server := &lockedWriter{w: session.server}
+	var pasteboard *pasteboardSync
+	if session.clipboard != nil {
+		pasteboard = &pasteboardSync{clipboard: session.clipboard, sessionID: session.id, write: func(msg []byte) error {
+			_, err := server.Write(msg)
+			return err
+		}}
+		b.mu.Lock()
+		if active, ok := b.active[session.id]; ok {
+			active.pasteboard = pasteboard
+		}
+		b.mu.Unlock()
+	}
+	if err := runSession(ctx, conn, session.server, server, session.reduceColor, pasteboard); err != nil && ctx.Err() == nil {
 		slog.Warn("VNC session ended with an error", "session", session.id, "error", err)
 	}
 }
@@ -385,7 +439,10 @@ func greetClient(conn *websocket.Conn, reader io.Reader) error {
 	return nil
 }
 
-func runSession(ctx context.Context, conn *websocket.Conn, server net.Conn, reduceColor bool) error {
+// runSession relays between the client and the server, which it writes to
+// through serverWriter. Sessions that convert colour or share the Mac's
+// pasteboard are relayed message by message, others as they come.
+func runSession(ctx context.Context, conn *websocket.Conn, server net.Conn, serverWriter io.Writer, reduceColor bool, pasteboard *pasteboardSync) error {
 	stopServer := context.AfterFunc(ctx, func() { server.Close() })
 	defer stopServer()
 	stopClient := context.AfterFunc(ctx, func() { conn.Close() })
@@ -403,11 +460,19 @@ func runSession(ctx context.Context, conn *websocket.Conn, server net.Conn, redu
 	}
 
 	results := make(chan error, 2)
-	if reduceColor {
+	if reduceColor || pasteboard != nil {
 		reducer := newColourReducer()
+		reducer.parseAll = pasteboard != nil
+		if !reduceColor {
+			reducer.decide(nil)
+		}
 		flush := func(payload []byte) error { return writeBinary(conn, payload) }
-		go func() { results <- relayResult(relayServerReducing(ctx, server, flush, reducer), "VNC server") }()
-		go func() { results <- relayResult(relayClientReducing(reader, server, reducer), "VNC client") }()
+		go func() {
+			results <- relayResult(relayServerReducing(ctx, server, flush, reducer, pasteboard), "VNC server")
+		}()
+		go func() {
+			results <- relayResult(relayClientReducing(reader, serverWriter, reducer, pasteboard), "VNC client")
+		}()
 	} else {
 		go func() { results <- relayServerToClient(server, conn) }()
 		go func() { results <- relayClientToServer(reader, server) }()

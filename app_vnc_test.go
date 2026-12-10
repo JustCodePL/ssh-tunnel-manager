@@ -237,3 +237,29 @@ func TestVNCLoginFollowsRenameAndDelete(t *testing.T) {
 		t.Fatalf("after delete: bindings %v, full colour %v", p.CredentialBindings, p.VNCFullColor)
 	}
 }
+
+func TestVNCClipboardFollowsTheTunnelSetting(t *testing.T) {
+	app := newTestApp(t, demoTunnel("mac", ""))
+	clipboard := app.vncClipboard("mac")
+	for _, tc := range []struct {
+		mode          string
+		send, receive bool
+	}{
+		{"", true, true},
+		{prefs.ClipboardTo, true, false},
+		{prefs.ClipboardFrom, false, true},
+		{prefs.ClipboardOff, false, false},
+		{prefs.ClipboardBoth, true, true},
+	} {
+		// A running session sees the setting as it is now.
+		if err := app.SetTunnelSettings("mac", prefs.TunnelSettings{Clipboard: tc.mode}); err != nil {
+			t.Fatal(err)
+		}
+		if send, receive := clipboard.Allowed(); send != tc.send || receive != tc.receive {
+			t.Errorf("mode %q: send %v receive %v", tc.mode, send, receive)
+		}
+	}
+	if err := app.SendVNCClipboard("no-such-session", "x"); !errors.Is(err, vnc.ErrClipboardNotShared) {
+		t.Errorf("unknown session: %v", err)
+	}
+}

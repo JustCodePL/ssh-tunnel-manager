@@ -925,6 +925,13 @@ export class VNCConnection {
     "reducedColor"?: boolean;
 
     /**
+     * Clipboard is true when the session shares the clipboard through the
+     * app, with SendVNCClipboard and the "vnc:clipboard" event, instead of the
+     * web client's own messages, which macOS Screen Sharing ignores.
+     */
+    "clipboard"?: boolean;
+
+    /**
      * PublicAddress is the address outside private networks a "confirm-public"
      * outcome asks about.
      */

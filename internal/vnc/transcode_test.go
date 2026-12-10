@@ -280,7 +280,13 @@ func (m *fakeMac) serve(conn net.Conn) error {
 		}
 		return b
 	}
-	if kind := read(1)[0]; kind != msgSetPixelFormat {
+	kind := read(1)[0]
+	if kind == msgAppleViewerInfo {
+		// A session that shares the pasteboard opens with Apple's messages.
+		read(len(appleViewerInfo()) - 1 + len(appleAutoPasteboardStart()))
+		kind = read(1)[0]
+	}
+	if kind != msgSetPixelFormat {
 		m.t.Fatalf("first message %d", kind)
 	}
 	m.asked <- parsePixelFormat(read(19)[3:])
@@ -508,6 +514,12 @@ func newFakeMac(t *testing.T) *fakeMac {
 }
 
 func TestBridgeReducesColourForMac(t *testing.T) {
+	t.Run("clipboard off", func(t *testing.T) { testBridgeReducesColourForMac(t, nil) })
+	// The app shares the clipboard with every Mac.
+	t.Run("clipboard on", func(t *testing.T) { testBridgeReducesColourForMac(t, &ClipboardSync{}) })
+}
+
+func testBridgeReducesColourForMac(t *testing.T, clipboard *ClipboardSync) {
 	bridge := NewBridge(false)
 	defer bridge.Close()
 	mac := newFakeMac(t)
@@ -525,8 +537,10 @@ func TestBridgeReducesColourForMac(t *testing.T) {
 	if len(kinds) != len(zrleSubencodings) {
 		t.Fatalf("test screen uses only %v", kinds)
 	}
-	session := open(t, bridge, macTarget(mac, "RFB 003.889\n"))
-	if !session.Apple || !session.ReducedColor {
+	target := macTarget(mac, "RFB 003.889\n")
+	target.Clipboard = clipboard
+	session := open(t, bridge, target)
+	if !session.Apple || !session.ReducedColor || session.Clipboard != (clipboard != nil) {
 		t.Fatalf("session %+v", session)
 	}
 	conn, _, err := dial(t, session.ProxyAddress, webviewOrigin)
@@ -745,7 +759,7 @@ func TestTranscoderRejectsRectanglesLargerThanTheScreen(t *testing.T) {
 	err = relayServerReducing(context.Background(), bytes.NewReader(stream), func(b []byte) error {
 		out = append(out, b...)
 		return nil
-	}, reducer)
+	}, reducer, nil)
 	if err == nil || !bytes.Contains([]byte(err.Error()), []byte("larger than the screen")) {
 		t.Fatalf("err = %v", err)
 	}

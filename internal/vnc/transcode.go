@@ -85,10 +85,17 @@ func convertible(encoding int32) bool {
 type colourReducer struct {
 	decided chan struct{}
 	once    sync.Once
+	// parseAll keeps both relays reading message by message even when the
+	// session is not converted, so the Mac's pasteboard messages can be taken
+	// out of the stream and the app's put into it.
+	parseAll bool
 
 	mu        sync.Mutex
 	active    bool
 	converter *converter
+	// clientPixelSize is the size of a pixel in the format the client asked
+	// for, which an unconverted server sends. Zero until the client asks.
+	clientPixelSize int
 }
 
 func newColourReducer() *colourReducer {
@@ -131,22 +138,38 @@ func (r *colourReducer) setConverter(conv *converter) {
 	r.mu.Unlock()
 }
 
+func (r *colourReducer) setClientPixelSize(size int) {
+	r.mu.Lock()
+	r.clientPixelSize = size
+	r.mu.Unlock()
+}
+
+func (r *colourReducer) pixelSize() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.clientPixelSize
+}
+
 // relayClientReducing copies the client's messages to the server. The first
 // pixel format the client asks for decides the session: one that 16-bit colour
 // can be converted into is replaced by reducedFormat, and the client's
 // encodings are then cut down to the converted ones. Any other format, or an
 // update request before a pixel format, leaves the session unconverted.
-func relayClientReducing(client io.Reader, server io.Writer, reducer *colourReducer) error {
+// pasteboard, when set, gets its opening messages in after ClientInit, and the
+// relay writes only whole messages so that it can add its own in between.
+func relayClientReducing(client io.Reader, server io.Writer, reducer *colourReducer, pasteboard *pasteboardSync) error {
 	// A client that leaves before choosing a format must not keep the server
 	// side waiting for the decision.
 	defer reducer.decide(nil)
 	var out bytes.Buffer
+	// complete counts the bytes of out that end a message.
+	complete := 0
 	send := func() error {
-		if out.Len() == 0 {
+		if complete == 0 {
 			return nil
 		}
-		_, err := server.Write(out.Bytes())
-		out.Reset()
+		_, err := server.Write(out.Next(complete))
+		complete = 0
 		return err
 	}
 	// Messages that arrived together go out together; whatever is pending
@@ -163,10 +186,20 @@ func relayClientReducing(client io.Reader, server io.Writer, reducer *colourRedu
 		return err
 	}
 	out.Write(init)
+	// The Mac ends the connection on Apple messages that come before its
+	// ServerInit, so they go before the client's first message after it.
+	prelude := pasteboard != nil
 	for {
+		complete = out.Len()
 		kind, err := in.ReadByte()
 		if err != nil {
 			return err
+		}
+		if prelude {
+			out.Write(appleViewerInfo())
+			out.Write(appleAutoPasteboardStart())
+			prelude = false
+			pasteboard.started.Store(true)
 		}
 		out.WriteByte(kind)
 		switch kind {
@@ -190,7 +223,7 @@ func relayClientReducing(client io.Reader, server io.Writer, reducer *colourRedu
 			}
 			// Cut down unless the session is known to stay unconverted, in
 			// case the encodings come before the pixel format.
-			if reducer.mayBeActive() {
+			if reducer.parseAll || reducer.mayBeActive() {
 				list = keepConvertible(list)
 				binary.BigEndian.PutUint16(header[1:], uint16(len(list)/4))
 			}
@@ -223,11 +256,12 @@ func relayClientReducing(client io.Reader, server io.Writer, reducer *colourRedu
 			out.Write(header)
 			out.Write(body)
 		default:
-			if active, _ := reducer.state(); active {
+			if active, _ := reducer.state(); active || reducer.parseAll {
 				return fmt.Errorf("unsupported VNC client message %d", kind)
 			}
 			// Unconverted sessions forward the rest as it comes.
 			reducer.decide(nil)
+			complete = out.Len()
 			if err := send(); err != nil {
 				return err
 			}
@@ -266,6 +300,7 @@ func (f *flushingReader) Read(p []byte) (int, error) {
 // reducePixelFormat rewrites a SetPixelFormat body for the server.
 func reducePixelFormat(body []byte, reducer *colourReducer) error {
 	client := parsePixelFormat(body[3:])
+	reducer.setClientPixelSize(client.bytesPerPixel())
 	select {
 	case <-reducer.decided:
 		active, _ := reducer.state()
@@ -392,7 +427,10 @@ type serverTranscoder struct {
 	in    *bufio.Reader
 	out   bytes.Buffer
 	flush func([]byte) error
-	conv  *converter
+	// conv converts pixels; nil passes on pixels of pixelSize bytes as they
+	// are.
+	conv      *converter
+	pixelSize int
 	// maxPixels bounds a rectangle by the framebuffer, so a server cannot make
 	// the app allocate by sizes it makes up.
 	maxPixels int
@@ -421,7 +459,12 @@ func (t *serverTranscoder) send() error {
 // relayServerReducing passes the server's ServerInit on, waits until the
 // client side has decided whether the session is converted, and then either
 // converts every message or copies the stream unchanged.
-func relayServerReducing(ctx context.Context, server io.Reader, flush func([]byte) error, reducer *colourReducer) error {
+//
+// When the reducer parses every message, an unconverted session is read
+// message by message too, its pixels passed on as they are, so that the
+// Mac's pasteboard messages, which the client would not understand, go to
+// pasteboard instead.
+func relayServerReducing(ctx context.Context, server io.Reader, flush func([]byte) error, reducer *colourReducer, pasteboard *pasteboardSync) error {
 	t := &serverTranscoder{flush: flush}
 	// Converted output goes out whenever the relay is about to wait for the
 	// server, so nothing finished waits for the next message.
@@ -431,6 +474,7 @@ func relayServerReducing(ctx context.Context, server io.Reader, flush func([]byt
 		return err
 	}
 	t.setFramebuffer(init)
+	serverPixelSize := parsePixelFormat(init[4:]).bytesPerPixel()
 	t.out.Write(init)
 	if err := t.name(); err != nil {
 		return err
@@ -444,7 +488,8 @@ func relayServerReducing(ctx context.Context, server io.Reader, flush func([]byt
 	case <-ctx.Done():
 		return nil
 	}
-	if active, _ := reducer.state(); !active {
+	active, _ := reducer.state()
+	if !active && !reducer.parseAll {
 		return copyToClient(t.in, flush)
 	}
 	for {
@@ -455,13 +500,31 @@ func relayServerReducing(ctx context.Context, server io.Reader, flush func([]byt
 		switch kind {
 		case msgFramebufferUpdate:
 			_, t.conv = reducer.state()
+			t.pixelSize = reducer.pixelSize()
+			if t.pixelSize == 0 {
+				t.pixelSize = serverPixelSize
+			}
 			err = t.update()
 		case msgBell:
 			t.out.WriteByte(kind)
 		case msgServerCutText:
 			err = t.cutText()
 		case msgSetColourMap:
-			err = errors.New("the VNC server sent a colour map for a true colour session")
+			if active {
+				err = errors.New("the VNC server sent a colour map for a true colour session")
+			} else {
+				err = t.colourMap()
+			}
+		case msgAppleMiscStatus:
+			var command uint16
+			if command, err = readAppleMiscStatus(t.in); err == nil {
+				pasteboard.statusChanged(command)
+			}
+		case msgApplePasteboard:
+			var text pasteboardText
+			if text, err = readApplePasteboard(t.in); err == nil {
+				pasteboard.received(text)
+			}
 		default:
 			err = fmt.Errorf("unsupported VNC server message %d", kind)
 		}
@@ -515,6 +578,22 @@ func copyToClient(in io.Reader, flush func([]byte) error) error {
 			return err
 		}
 	}
+}
+
+// colourMap passes on a SetColourMapEntries message of an unconverted session.
+func (t *serverTranscoder) colourMap() error {
+	header, err := t.read(5)
+	if err != nil {
+		return err
+	}
+	colours, err := t.read(6 * int(binary.BigEndian.Uint16(header[3:])))
+	if err != nil {
+		return err
+	}
+	t.out.WriteByte(msgSetColourMap)
+	t.out.Write(header)
+	t.out.Write(colours)
+	return nil
 }
 
 func (t *serverTranscoder) cutText() error {
@@ -575,6 +654,28 @@ func (t *serverTranscoder) rect(header []byte, width, height int, encoding int32
 			return fmt.Errorf("VNC rectangle of %dx%d is larger than the screen", width, height)
 		}
 	}
+	if t.conv == nil {
+		switch encoding {
+		case encodingRaw:
+			t.out.Write(header)
+			return t.copyBytes(pixels * t.pixelSize)
+		case encodingZlib, encodingZRLE:
+			data, err := t.rectData()
+			if err != nil {
+				return err
+			}
+			t.out.Write(header)
+			t.out.Write(binary.BigEndian.AppendUint32(nil, uint32(len(data))))
+			t.out.Write(data)
+			return nil
+		case encodingCursor:
+			if pixels > maxCursorPixels {
+				return fmt.Errorf("VNC cursor of %dx%d is too large", width, height)
+			}
+			t.out.Write(header)
+			return t.copyBytes(pixels*t.pixelSize + (width+7)/8*height)
+		}
+	}
 	switch encoding {
 	case encodingRaw:
 		t.out.Write(header)
@@ -628,6 +729,25 @@ func (t *serverTranscoder) rect(header []byte, width, height int, encoding int32
 		return t.name()
 	}
 	return fmt.Errorf("unsupported VNC encoding %d", encoding)
+}
+
+// copyBytes passes on n bytes a band at a time, so a large rectangle streams to
+// the client and needs no buffer of its size.
+func (t *serverTranscoder) copyBytes(n int) error {
+	for n > 0 {
+		chunk, err := t.read(min(n, transcodeFlushSize))
+		if err != nil {
+			return err
+		}
+		t.out.Write(chunk)
+		n -= len(chunk)
+		if t.out.Len() >= transcodeFlushSize {
+			if err := t.send(); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // convertPixels converts pixel data a band at a time, so a large rectangle
