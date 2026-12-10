@@ -983,6 +983,15 @@ export function SelectSaveFile(defaultName: string): $CancellablePromise<string>
 }
 
 /**
+ * SendVNCClipboard puts text on the pasteboard of the Mac a VNC session shows.
+ * Only sessions opened with Clipboard set take it, and only while the
+ * tunnel's clipboard setting sends text to the remote side.
+ */
+export function SendVNCClipboard(sessionID: string, text: string): $CancellablePromise<void> {
+    return $Call.ByID(3451003994, sessionID, text);
+}
+
+/**
  * SetAppSettings validates and stores the app-wide settings.
  */
 export function SetAppSettings(s: $models.AppSettings): $CancellablePromise<void> {

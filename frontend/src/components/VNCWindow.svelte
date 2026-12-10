@@ -1,8 +1,8 @@
 <script lang="ts">
   import Select from "./Select.svelte";
-  import { errorText } from "../lib/runtime";
+  import { EventsOn, errorText } from "../lib/runtime";
   import { onDestroy, onMount } from "svelte";
-  import { BindTabSession, CloseVNC, GetCredentialBinding, GetVNCLogin, ListCredentials, OpenVNC, ReadClipboard, SetVNCFullColor, WriteClipboardText } from "../../bindings/ssh-tunnel-manager/app";
+  import { BindTabSession, CloseVNC, GetCredentialBinding, GetVNCLogin, ListCredentials, OpenVNC, ReadClipboard, SendVNCClipboard, SetVNCFullColor, WriteClipboardText } from "../../bindings/ssh-tunnel-manager/app";
   import { loadNoVnc } from "../lib/novnc";
   import { showToast } from "../stores/toast";
   import { createVncClipboard } from "../lib/vncClipboard.js";
@@ -39,6 +39,9 @@
   // the target; other servers always show what they send.
   let apple = false;
   let reducedColor = false;
+  // macOS Screen Sharing ignores VNC's clipboard messages, so the app carries
+  // the clipboard for it, outside the web client.
+  let appClipboard = false;
 
   let username = "";
   let password = "";
@@ -126,6 +129,7 @@
       sessionId = result.sessionId ?? "";
       apple = !!result.apple;
       reducedColor = !!result.reducedColor;
+      appClipboard = !!result.clipboard;
       if (tabId) void BindTabSession(tabId, "vnc", sessionId);
       // Saved once is enough; a reconnect from this window reuses the login.
       if (login.save) activeLogin = { ...login, save: false };
@@ -177,7 +181,18 @@
     if (!rfb || view !== "connected" || !visible) return;
     try {
       const text = await clipboard.local();
-      if (text && rfb) rfb.clipboardPasteFrom(text);
+      if (!text || !rfb) return;
+      if (!appClipboard) {
+        rfb.clipboardPasteFrom(text);
+        return;
+      }
+      try {
+        await SendVNCClipboard(sessionId, text);
+      } catch (e) {
+        // Not sent, so the next focus tries again.
+        clipboard.reset();
+        console.warn("sending the clipboard to the Mac failed:", e);
+      }
     } catch (e) {
       console.warn("reading the clipboard failed:", e);
     }
@@ -221,6 +236,12 @@
     view = "login";
   }
 
+  // Text copied on a Mac whose clipboard the app carries.
+  const offAppClipboard = EventsOn("vnc:clipboard", (data: any) => {
+    if (!appClipboard || !sessionId || data?.sessionId !== sessionId || view !== "connected") return;
+    clipboard.received(data.text ?? "").catch((e) => console.warn("copying VNC clipboard failed:", e));
+  });
+
   onMount(async () => {
     window.addEventListener("focus", sendLocalClipboard);
     try {
@@ -241,6 +262,7 @@
   });
 
   onDestroy(() => {
+    offAppClipboard();
     window.removeEventListener("focus", sendLocalClipboard);
     dispose();
   });
