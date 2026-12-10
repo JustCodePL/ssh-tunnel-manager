@@ -1,0 +1,33 @@
+<article class="changelog-entry" id="v1.2.0-beta.13">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="@HOME@/changelog/v1.2.0-beta.13/">v1.2.0-beta.13</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-10">10 December 2026</time></p>
+            <h3>Shared clipboard with a Mac</h3>
+            <p>Text copied on this computer or on a Mac now crosses the built-in screen sharing in both directions.</p>
+          </header>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Clipboard with macOS Screen Sharing</h4>
+              <p>macOS Screen Sharing ignores the clipboard messages of VNC, so until now the shared clipboard never reached a Mac. The app now exchanges text through the Mac's own pasteboard messages, Unicode included. When the viewer gets focus, text copied on this computer goes to the Mac, and text copied on the Mac comes to this computer, in the directions the tunnel's <strong>Shared clipboard</strong> setting allows at that moment. A copy without text, such as a picture, is not fetched from the Mac, so it does not cross the tunnel. Other VNC servers keep the clipboard they had.</p>
+            </div>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>How to use it</h4>
+              <ul>
+                <li>Open a Mac's screen sharing from <strong>Attach</strong>, copy text on the Mac, and paste it on this computer.</li>
+                <li>Copy text on this computer, click into the viewer, and paste it on the Mac.</li>
+                <li>To limit the direction, choose <strong>Both ways</strong>, <strong>To remote</strong>, <strong>From remote</strong> or <strong>Off</strong> under <strong>Shared clipboard</strong> in the tunnel's settings.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Known limits</h4>
+              <ul>
+                <li>The clipboard was checked against the real Screen Sharing of macOS 13 through the app's bridge with a test client, not by copying and pasting in the app's window.</li>
+                <li>It carries text only, through Apple's undocumented pasteboard messages; a later macOS may change them.</li>
+                <li>Nothing on screen changed, so this entry has no screenshot.</li>
+                <li>The limits of the previous beta still apply.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.13" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+        </article>

@@ -76,7 +76,8 @@
 
         <div class="changelog-layout">
           <nav class="changelog-history" aria-label="Historia aktualizacji">
-            <a href="../changelog/v1.2.0-beta.12/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Połączenia otwarte przez narzędzia zamykają się razem z nimi</span></a>
+            <a href="../changelog/v1.2.0-beta.13/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.13</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Wspólny schowek z Makiem</span></a>
+            <a href="../changelog/v1.2.0-beta.12/"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Połączenia otwarte przez narzędzia zamykają się razem z nimi</span></a>
             <a href="../changelog/v1.2.0-beta.11/"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Zajętość dysków serwerów z macOS</span></a>
             <a href="../changelog/v1.2.0-beta.10/"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU i RAM serwerów z macOS</span></a>
             <a href="../changelog/v1.2.0-beta.9/"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Zdalne pulpity bez SSH</span></a>
@@ -124,52 +125,42 @@
             <a href="../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Pierwsze publiczne wydanie</span></a>
           </nav>
           <div class="changelog-content">
-        <article class="changelog-entry" id="v1.2.0-beta.12">
+        <article class="changelog-entry" id="v1.2.0-beta.13">
           <header class="changelog-entry-head">
-            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.12/">v1.2.0-beta.12</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-04">4 grudnia 2026</time></p>
-            <h3>Połączenia otwarte przez narzędzia zamykają się razem z nimi</h3>
-            <p>Narzędzie, które łączy wyłączony tunel, nie zostawia już otwartego połączenia po zamknięciu.</p>
+            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.13/">v1.2.0-beta.13</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-10">10 grudnia 2026</time></p>
+            <h3>Wspólny schowek z Makiem</h3>
+            <p>Tekst skopiowany na tym komputerze albo na Macu przechodzi teraz przez wbudowane udostępnianie ekranu w obie strony.</p>
           </header>
-          <section class="feature-detail">
+          <section class="feature-detail no-shot">
             <div class="feature-detail-copy">
-              <h4>Połączenia dla narzędzi</h4>
-              <p>Disk, Docker, htop, pulpit zdalny, udostępnianie ekranu oraz terminal, pliki i edytor na serwerze za tunelem działają przez połączenie SSH tunelu i łączą tunel, który jest wyłączony. Takie połączenie należy teraz do narzędzi: wiersz pokazuje pustą kropkę i napis <strong>for tools</strong>, przełącznik zostaje wyłączony, a połączenie zamyka się razem z ostatnim z tych narzędzi. Włączenie tunelu przełącznikiem, z zasobnika, przyciskiem <strong>Connect all</strong> grupy, z palety poleceń lub przez automatyczne łączenie sprawia, że połączenie jest Twoje i zostaje otwarte po zamknięciu narzędzi. Terminal i pliki na samym hoście oraz okno Logs mają własne połączenie albo nie potrzebują żadnego, więc ani nie otwierają, ani nie podtrzymują połączenia tunelu.</p>
-              <p>W zasobniku taki tunel ma znak półkola (◑) i opcje <strong>Connect</strong>, która zachowuje połączenie po zamknięciu narzędzi, oraz <strong>Disconnect</strong>.</p>
+              <h4>Schowek z Udostępnianiem ekranu w macOS</h4>
+              <p>Udostępnianie ekranu w macOS ignoruje komunikaty schowka VNC, więc dotąd wspólny schowek nie docierał do Maca. Aplikacja wymienia teraz tekst przez własne komunikaty schowka Maca, także z polskimi znakami. Gdy podgląd dostaje fokus, tekst skopiowany na tym komputerze trafia na Maca, a tekst skopiowany na Macu trafia na ten komputer, w kierunkach, na które w danej chwili pozwala ustawienie tunelu <strong>Shared clipboard</strong>. Kopii bez tekstu, na przykład obrazka, aplikacja nie pobiera z Maca, więc nie idzie ona przez tunel. Inne serwery VNC mają schowek taki jak dotąd.</p>
             </div>
-            <figure class="feature-detail-shots">
-              <a href="../../assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png"><img src="../../assets/changelog/v1.2.0-beta.12/tunnel-for-tools.png" alt="Karta Tunnels z rozwiniętym tunelem stage-a oznaczonym for tools, z pustą kropką, wyłączonym przełącznikiem i przyciskami Attach, Files, Logs, Disk, Docker i htop" width="1100" height="760" loading="lazy" /></a>
-            </figure>
-          </section>
-          <section class="feature-detail">
-            <div class="feature-detail-copy">
-              <h4>Rozłączanie pyta o otwarte narzędzia</h4>
-              <p>Wyłączenie tunelu, którego połączenia używają narzędzia, najpierw pyta w oknie z listą tych narzędzi i zamyka je po kliknięciu <strong>Disconnect and close it</strong>. <strong>Cancel</strong> zostawia tunel i narzędzia bez zmian. <strong>Disconnect all</strong> grupy pyta raz o wszystkie jej tunele, a zasobnik pyta przez główne okno.</p>
-            </div>
-            <figure class="feature-detail-shots">
-              <a href="../../assets/changelog/v1.2.0-beta.12/confirm-disconnect.png"><img src="../../assets/changelog/v1.2.0-beta.12/confirm-disconnect.png" alt="Okno Disconnect stage-a? z informacją, że narzędzie Disk: stage-a używa połączenia i zostanie zamknięte, z przyciskami Cancel oraz Disconnect and close it" width="1100" height="760" loading="lazy" /></a>
-            </figure>
           </section>
           <div class="changelog-notes">
             <div>
               <h4>Jak z tego korzystać</h4>
               <ul>
-                <li>Rozwiń wyłączony tunel na karcie <strong>Tunnels</strong> i otwórz <strong>Disk</strong>, <strong>Docker</strong> lub <strong>htop</strong>: wiersz pokaże <strong>for tools</strong>. Zamknij okno, a połączenie się zamknie.</li>
-                <li>Aby zachować połączenie po zamknięciu narzędzi, włącz przełącznik tunelu albo kliknij <strong>Connect</strong> w zasobniku.</li>
+                <li>Otwórz udostępnianie ekranu Maca z <strong>Attach</strong>, skopiuj tekst na Macu i wklej go na tym komputerze.</li>
+                <li>Skopiuj tekst na tym komputerze, kliknij w podgląd i wklej go na Macu.</li>
+                <li>Aby ograniczyć kierunek, wybierz <strong>Both ways</strong>, <strong>To remote</strong>, <strong>From remote</strong> albo <strong>Off</strong> przy <strong>Shared clipboard</strong> w ustawieniach tunelu.</li>
               </ul>
             </div>
             <div>
               <h4>Znane ograniczenia</h4>
               <ul>
-                <li>Zrzuty ekranu pochodzą z wersji testowej w przeglądarce, bez natywnego paska tytułu. Menu zasobnika sprawdzono w testach automatycznych, nie na ekranie.</li>
+                <li>Schowek sprawdzono z prawdziwym Udostępnianiem ekranu w macOS 13 przez mostek aplikacji i klienta testowego, a nie kopiując i wklejając w oknie aplikacji.</li>
+                <li>Przenosi tylko tekst, przez nieudokumentowane komunikaty schowka Apple; nowszy macOS może je zmienić.</li>
+                <li>Na ekranie nic się nie zmieniło, więc ten wpis nie ma zrzutu ekranu.</li>
                 <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
               </ul>
             </div>
           </div>
-          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.12" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.13" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
         </article>
             <nav class="changelog-pager" aria-label="Starsze i nowsze wydania">
               <span class="changelog-pager-newer"></span>
-              <a href="../changelog/v1.2.0-beta.11/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.11</span></a>
+              <a href="../changelog/v1.2.0-beta.12/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.12</span></a>
             </nav>
           </div>
         </div>
