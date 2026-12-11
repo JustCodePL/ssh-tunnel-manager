@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 
 	"ssh-tunnel-manager/internal/config"
@@ -289,6 +290,57 @@ func (t *Tunnel) RunCommand(ctx context.Context, cmd string) (string, error) {
 		_ = session.Close()
 		return "", fmt.Errorf("running %q: timed out after %s", cmd, runCommandTimeout)
 	}
+}
+
+// NewSession opens a session on the tunnel's live SSH client. A connection
+// that stopped answering cannot hold the caller past ctx: the session it opens
+// later is closed.
+func (t *Tunnel) NewSession(ctx context.Context) (*ssh.Session, error) {
+	t.mu.Lock()
+	client := t.client
+	t.mu.Unlock()
+	if client == nil {
+		return nil, errors.New("tunnel is not connected")
+	}
+	type opened struct {
+		session *ssh.Session
+		err     error
+	}
+	ch := make(chan opened, 1)
+	go func() {
+		session, err := client.NewSession()
+		ch <- opened{session, err}
+	}()
+	select {
+	case o := <-ch:
+		if o.err != nil {
+			return nil, fmt.Errorf("opening session: %w", o.err)
+		}
+		return o.session, nil
+	case <-ctx.Done():
+		go func() {
+			if o := <-ch; o.session != nil {
+				_ = o.session.Close()
+			}
+		}()
+		return nil, fmt.Errorf("opening session: %w", ctx.Err())
+	}
+}
+
+// NewSFTP opens an SFTP client on the tunnel's live SSH client. Closing it
+// leaves the connection open.
+func (t *Tunnel) NewSFTP() (*sftp.Client, error) {
+	t.mu.Lock()
+	client := t.client
+	t.mu.Unlock()
+	if client == nil {
+		return nil, errors.New("tunnel is not connected")
+	}
+	sftpc, err := sftp.NewClient(client)
+	if err != nil {
+		return nil, fmt.Errorf("opening SFTP subsystem: %w", err)
+	}
+	return sftpc, nil
 }
 
 // IsCommandFailure reports whether err from RunCommand means the command ran

@@ -71,6 +71,7 @@ type Tray struct {
 	menuMu        sync.Mutex // serializes menu rebuilds
 	statuses      map[string]ssh.StatusEvent
 	updateVersion string
+	mcpClients    int
 	surface       Surface
 
 	dots dotIcons
@@ -134,7 +135,7 @@ func (t *Tray) HandleStatusEvent(event ssh.StatusEvent) {
 
 	// A connection only tools hold opens and closes with them, which the
 	// user sees in those windows.
-	if !hadPrev || event.HeldByTools || prev.HeldByTools {
+	if !hadPrev || event.HeldByTools || prev.HeldByTools || event.HeldByAgent || prev.HeldByAgent {
 		return
 	}
 	switch event.Status {
@@ -161,6 +162,32 @@ func (t *Tray) SetUpdateAvailable(version string) {
 	t.updateVersion = version
 	t.mu.Unlock()
 	t.rebuildMenu()
+}
+
+// SetMCPClients records how many agents are connected over MCP, which the
+// icon, its tooltip and the menu show.
+func (t *Tray) SetMCPClients(n int) {
+	t.mu.Lock()
+	changed := t.mcpClients != n
+	t.mcpClients = n
+	t.mu.Unlock()
+	if changed {
+		t.RefreshMenu()
+	}
+}
+
+func (t *Tray) agents() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.mcpClients
+}
+
+// MCPLabel is the menu line shown while agents are connected.
+func MCPLabel(n int) string {
+	if n == 1 {
+		return "MCP: 1 client connected"
+	}
+	return fmt.Sprintf("MCP: %d clients connected", n)
 }
 
 func (t *Tray) snapshot() (map[string]ssh.StatusEvent, string, Surface) {
@@ -194,8 +221,14 @@ func (t *Tray) updateIcon() {
 	case connected > 0:
 		sc = ColorGreen
 	}
-	surface.SetIcon(GenerateIcon(sc, connected))
-	surface.SetTooltip(Tooltip(connected, errored))
+	tooltip := Tooltip(connected, errored)
+	if n := t.agents(); n > 0 {
+		surface.SetIcon(GenerateAgentIcon(sc))
+		tooltip += "\n" + MCPLabel(n)
+	} else {
+		surface.SetIcon(GenerateIcon(sc, connected))
+	}
+	surface.SetTooltip(tooltip)
 }
 
 // Tooltip returns the tray tooltip for the given counts.
@@ -237,7 +270,11 @@ func (t *Tray) BuildMenu(tunnels []config.TunnelConfig, statuses map[string]ssh.
 	if totalActive > 0 {
 		header = fmt.Sprintf("SSH Tunnel Manager: %d active", totalActive)
 	}
-	nodes := []Node{{Label: header, Disabled: true}, {Separator: true}}
+	nodes := []Node{{Label: header, Disabled: true}}
+	if n := t.agents(); n > 0 {
+		nodes = append(nodes, Node{Label: MCPLabel(n), Tooltip: "Agents connected over MCP; see Settings → MCP", Disabled: true})
+	}
+	nodes = append(nodes, Node{Separator: true})
 
 	var desktops []config.RemoteDesktop
 	if t.cb.GetRemoteDesktops != nil {
@@ -313,7 +350,7 @@ func (t *Tray) groupNode(group string, members []config.TunnelConfig, desktops [
 		ids[i] = tc.ID
 		if s, ok := statuses[tc.ID]; ok && isActive(s.Status) {
 			connected++
-			if !s.HeldByTools {
+			if !s.HeldByTools && !s.HeldByAgent {
 				on++
 			}
 		}
@@ -389,6 +426,8 @@ func (t *Tray) tunnelNode(tc config.TunnelConfig, se ssh.StatusEvent) Node {
 	var tooltip, prefix string
 	var icon []byte
 	switch {
+	case se.HeldByAgent && status == config.StatusConnected:
+		tooltip, prefix, icon = tc.Name+": open for an agent over MCP, closes when it is done", "◒ ", t.dots.green
 	case se.HeldByTools && status == config.StatusConnected:
 		tooltip, prefix, icon = tc.Name+": open for its tools, closes with them", "◑ ", t.dots.green
 	case status == config.StatusConnected:
@@ -409,9 +448,9 @@ func (t *Tray) tunnelNode(tc config.TunnelConfig, se ssh.StatusEvent) Node {
 
 	id, name := tc.ID, tc.Name
 	var children []Node
-	if se.HeldByTools && isActive(status) {
-		// Connect keeps the connection the tools opened after they close.
-		children = append(children, Node{Label: "Connect", Tooltip: "Keep the connection open after its tools close", OnClick: func() {
+	if (se.HeldByTools || se.HeldByAgent) && isActive(status) {
+		// Connect keeps the connection the tools or an agent opened.
+		children = append(children, Node{Label: "Connect", Tooltip: "Keep the connection open after its tools or agent are done", OnClick: func() {
 			slog.Info("tray: keeping a tool connection", "tunnel", name)
 			if err := t.cb.Connect(id); err != nil {
 				slog.Error("tray: connect failed", "tunnel", name, "error", err)

@@ -26,6 +26,12 @@ export class TunnelSettings {
      */
     "vnc"?: string;
 
+    /**
+     * MCP overrides the app's MCP level for this tunnel or remote desktop:
+     * empty inherits it.
+     */
+    "mcp"?: string;
+
     /** Creates a new TunnelSettings instance. */
     constructor($$source: Partial<TunnelSettings> = {}) {
 

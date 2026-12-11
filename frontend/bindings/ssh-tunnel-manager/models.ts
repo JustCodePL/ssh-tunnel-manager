@@ -178,6 +178,62 @@ export class ConnectionTool {
 }
 
 /**
+ * ConsentRequest is what the consent window shows.
+ */
+export class ConsentRequest {
+    "id": string;
+    "client": string;
+    "tool": string;
+    "target": string;
+
+    /**
+     * Action says in a few words what the agent wants to do.
+     */
+    "action": string;
+
+    /**
+     * Detail is the whole command or path.
+     */
+    "detail": string;
+    "expiresAt": string;
+
+    /** Creates a new ConsentRequest instance. */
+    constructor($$source: Partial<ConsentRequest> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("client" in $$source)) {
+            this["client"] = "";
+        }
+        if (!("tool" in $$source)) {
+            this["tool"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+        if (!("expiresAt" in $$source)) {
+            this["expiresAt"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ConsentRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ConsentRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ConsentRequest($$parsedSource as Partial<ConsentRequest>);
+    }
+}
+
+/**
  * CredentialInput creates or edits a login. An empty ID creates one, and an
  * empty Password keeps the stored password.
  */
@@ -474,6 +530,202 @@ export class LogEntry {
     static createFrom($$source: any = {}): LogEntry {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new LogEntry($$parsedSource as Partial<LogEntry>);
+    }
+}
+
+/**
+ * MCPClient is a connected agent, as the settings show it.
+ */
+export class MCPClient {
+    "id": string;
+    "name": string;
+    "version": string;
+    "connected": string;
+
+    /** Creates a new MCPClient instance. */
+    constructor($$source: Partial<MCPClient> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("version" in $$source)) {
+            this["version"] = "";
+        }
+        if (!("connected" in $$source)) {
+            this["connected"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MCPClient instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MCPClient {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MCPClient($$parsedSource as Partial<MCPClient>);
+    }
+}
+
+/**
+ * MCPGroupView is a group of tools.
+ */
+export class MCPGroupView {
+    "id": string;
+    "label": string;
+
+    /** Creates a new MCPGroupView instance. */
+    constructor($$source: Partial<MCPGroupView> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MCPGroupView instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MCPGroupView {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MCPGroupView($$parsedSource as Partial<MCPGroupView>);
+    }
+}
+
+/**
+ * MCPSettingsView is everything the MCP tab shows.
+ */
+export class MCPSettingsView {
+    "level": string;
+    "groups": MCPGroupView[];
+    "tools": MCPToolView[];
+    "clients": MCPClient[];
+
+    /**
+     * Listening is false when the app could not open its socket.
+     */
+    "listening": boolean;
+
+    /**
+     * Executable is the app's binary; ClaudeCommand and JSONConfig register
+     * it with an MCP client.
+     */
+    "executable": string;
+    "claudeCommand": string;
+    "jsonConfig": string;
+
+    /** Creates a new MCPSettingsView instance. */
+    constructor($$source: Partial<MCPSettingsView> = {}) {
+        if (!("level" in $$source)) {
+            this["level"] = "";
+        }
+        if (!("groups" in $$source)) {
+            this["groups"] = [];
+        }
+        if (!("tools" in $$source)) {
+            this["tools"] = [];
+        }
+        if (!("clients" in $$source)) {
+            this["clients"] = [];
+        }
+        if (!("listening" in $$source)) {
+            this["listening"] = false;
+        }
+        if (!("executable" in $$source)) {
+            this["executable"] = "";
+        }
+        if (!("claudeCommand" in $$source)) {
+            this["claudeCommand"] = "";
+        }
+        if (!("jsonConfig" in $$source)) {
+            this["jsonConfig"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MCPSettingsView instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MCPSettingsView {
+        const $$createField1_0 = $$createType6;
+        const $$createField2_0 = $$createType8;
+        const $$createField3_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("groups" in $$parsedSource) {
+            $$parsedSource["groups"] = $$createField1_0($$parsedSource["groups"]);
+        }
+        if ("tools" in $$parsedSource) {
+            $$parsedSource["tools"] = $$createField2_0($$parsedSource["tools"]);
+        }
+        if ("clients" in $$parsedSource) {
+            $$parsedSource["clients"] = $$createField3_0($$parsedSource["clients"]);
+        }
+        return new MCPSettingsView($$parsedSource as Partial<MCPSettingsView>);
+    }
+}
+
+/**
+ * MCPToolView is a tool as the settings show it.
+ */
+export class MCPToolView {
+    "name": string;
+    "title": string;
+    "group": string;
+    "description": string;
+    "write": boolean;
+    "enabled": boolean;
+    "defaultOn": boolean;
+
+    /**
+     * Consent is "always" or "sometimes" for a tool that can ask the user
+     * first; ConsentNote says when.
+     */
+    "consent"?: string;
+    "consentNote"?: string;
+    "askFirst": boolean;
+
+    /** Creates a new MCPToolView instance. */
+    constructor($$source: Partial<MCPToolView> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("group" in $$source)) {
+            this["group"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
+        }
+        if (!("write" in $$source)) {
+            this["write"] = false;
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("defaultOn" in $$source)) {
+            this["defaultOn"] = false;
+        }
+        if (!("askFirst" in $$source)) {
+            this["askFirst"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MCPToolView instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MCPToolView {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MCPToolView($$parsedSource as Partial<MCPToolView>);
     }
 }
 
@@ -1050,9 +1302,65 @@ export class VNCSavedLogin {
     }
 }
 
+/**
+ * mcpLogEntry is one line of the MCP log.
+ */
+export class mcpLogEntry {
+    "time": string;
+    "client": string;
+    "session": string;
+    "tool"?: string;
+    "tunnel"?: string;
+    "args"?: string;
+    "result": string;
+    "detail"?: string;
+
+    /** Creates a new mcpLogEntry instance. */
+    constructor($$source: Partial<mcpLogEntry> = {}) {
+        if (!("time" in $$source)) {
+            this["time"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("client" in $$source)) {
+            this["client"] = "";
+        }
+        if (!("session" in $$source)) {
+            this["session"] = "";
+        }
+        if (!("result" in $$source)) {
+            this["result"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new mcpLogEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): mcpLogEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new mcpLogEntry($$parsedSource as Partial<mcpLogEntry>);
+    }
+}
+
+/**
+ * MCPLogEntry is the exported shape for the frontend bindings.
+ */
+export const MCPLogEntry = mcpLogEntry;
+
+/**
+ * MCPLogEntry is the exported shape for the frontend bindings.
+ */
+export type MCPLogEntry = mcpLogEntry;
+
 // Private type creation functions
 const $$createType0 = LogEntry.createFrom;
 const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = $Create.Map($Create.Any, $Create.Any);
 const $$createType3 = $Create.Map($Create.Any, $Create.Any);
 const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = MCPGroupView.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = MCPToolView.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = MCPClient.createFrom;
+const $$createType10 = $Create.Array($$createType9);

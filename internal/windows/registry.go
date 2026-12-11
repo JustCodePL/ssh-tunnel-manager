@@ -22,6 +22,7 @@ const (
 	ToolDocker         Tool = "docker"
 	ToolHtop           Tool = "htop"
 	ToolDisk           Tool = "disk"
+	ToolCommand        Tool = "command"
 	ToolLogs           Tool = "logs"
 	ToolSettings       Tool = "settings"
 	ToolTunnelSettings Tool = "tunnel-settings"

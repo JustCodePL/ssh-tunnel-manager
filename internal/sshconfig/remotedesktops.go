@@ -17,14 +17,17 @@ const (
 // RemoteDesktopEntry is one remote desktop of the section: a machine reached
 // directly over RDP or VNC, with no SSH server in between.
 type RemoteDesktopEntry struct {
-	Name       string
-	Address    string
-	Port       int
-	Protocol   string
-	Group      string
-	Color      string
-	Pinned     bool
-	SourceFile string // absolute path to the file this entry was parsed from
+	Name     string
+	Address  string
+	Port     int
+	Protocol string
+	Group    string
+	Color    string
+	Pinned   bool
+	// Description is free text about the machine, written as one description
+	// key per line, so versions that keep unknown keys as they are keep it too.
+	Description string
+	SourceFile  string // absolute path to the file this entry was parsed from
 	// Extra keeps keys this version does not know, as written, so a later
 	// version's settings survive an edit here.
 	Extra []string
@@ -95,6 +98,13 @@ func ParseRemoteDesktops(lines []string) []RemoteDesktopEntry {
 	return entries
 }
 
+// HasRemoteDesktopsSection reports lines with a remote desktops section,
+// empty or not.
+func HasRemoteDesktopsSection(lines []string) bool {
+	start, _ := sectionBounds(lines)
+	return start >= 0
+}
+
 // ParseRemoteDesktopLine reads one "# stm:rd=<name> key=value ..." line.
 // Values with spaces are quoted, with \" and \\ inside the quotes.
 func ParseRemoteDesktopLine(line string) (RemoteDesktopEntry, bool) {
@@ -106,6 +116,7 @@ func ParseRemoteDesktopLine(line string) (RemoteDesktopEntry, bool) {
 		return RemoteDesktopEntry{}, false
 	}
 	entry := RemoteDesktopEntry{Name: fields[0].value}
+	var description []string
 	for _, f := range fields[1:] {
 		switch f.key {
 		case "address":
@@ -122,10 +133,13 @@ func ParseRemoteDesktopLine(line string) (RemoteDesktopEntry, bool) {
 			entry.Color = f.value
 		case "pinned":
 			entry.Pinned = f.value == "true"
+		case "description":
+			description = append(description, f.value)
 		default:
 			entry.Extra = append(entry.Extra, f.key+"="+quoteValue(f.value))
 		}
 	}
+	entry.Description = NormalizeDescription(strings.Join(description, "\n"))
 	entry.Protocol = strings.ToLower(entry.Protocol)
 	if entry.Address == "" || (entry.Protocol != "rdp" && entry.Protocol != "vnc") {
 		return RemoteDesktopEntry{}, false
@@ -220,6 +234,9 @@ func RenderRemoteDesktopLine(e RemoteDesktopEntry) string {
 	}
 	if e.Pinned {
 		b.WriteString(" pinned=true")
+	}
+	for _, line := range DescriptionLines(e.Description) {
+		fmt.Fprintf(&b, " description=%s", quoteValue(line))
 	}
 	for _, extra := range e.Extra {
 		b.WriteString(" " + extra)

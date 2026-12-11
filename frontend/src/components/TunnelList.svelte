@@ -137,7 +137,7 @@
 
   /** Tunnels turned on, leaving out connections only tools hold. */
   function onIn(list: { id: string }[]): number {
-    return list.filter((t) => isOn(getStatus($statuses, t.id), $statuses[t.id]?.heldByTools)).length;
+    return list.filter((t) => isOn(getStatus($statuses, t.id), $statuses[t.id]?.heldByTools || $statuses[t.id]?.heldByAgent)).length;
   }
 
   function startRename(group: string) {
@@ -193,7 +193,7 @@
     } else if (event.key === " ") {
       event.preventDefault();
       const current = $statuses[tunnel.id];
-      void (isOn(current?.status, current?.heldByTools) ? disconnectTunnel(tunnel.id) : connectTunnel(tunnel.id));
+      void (isOn(current?.status, current?.heldByTools || current?.heldByAgent) ? disconnectTunnel(tunnel.id) : connectTunnel(tunnel.id));
     } else if (key === "t") {
       void openTool({ tool: "terminal", tunnelId: tunnel.id });
     } else if (key === "r" && attachOptions[tunnel.id]?.some((o) => o.protocol === "rdp")) {

@@ -11,6 +11,7 @@
     { key: "files", label: "Files" },
     { key: "logs", label: "Logs" },
     { key: "disk", label: "Disk" },
+    { key: "command", label: "Command" },
     { key: "docker", label: "Docker" },
     { key: "htop", label: "htop" },
   ];

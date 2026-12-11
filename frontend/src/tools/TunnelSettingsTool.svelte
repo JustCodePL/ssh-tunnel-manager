@@ -23,6 +23,7 @@
   import TunnelForm from "../components/TunnelForm.svelte";
   import Select from "../components/Select.svelte";
   import RowLayoutEditor from "./RowLayoutEditor.svelte";
+  import { MCP_LEVELS, MCP_OVERRIDES } from "../lib/mcp.js";
 
   export let tunnel: TunnelConfig;
   /** The page to open on, such as "forwards" from the Clients tab. */
@@ -43,6 +44,7 @@
     { id: "row", label: "Row display" },
     { id: "monitoring", label: "Monitoring" },
     { id: "windows", label: "Windows" },
+    { id: "mcp", label: "MCP" },
   ];
 
   let page = pages.some((item) => item.id === initialPage) ? initialPage : "connection";
@@ -51,7 +53,7 @@
   let saving = false;
 
   // Everything here is a draft until Save.
-  let overrides: { afterDisconnect?: string; refresh?: Record<string, number>; row?: Record<string, string>; clipboard?: string; rdp?: string; vnc?: string } = {};
+  let overrides: { afterDisconnect?: string; refresh?: Record<string, number>; row?: Record<string, string>; clipboard?: string; rdp?: string; vnc?: string; mcp?: string } = {};
   let logins: { id: string; name: string; username: string }[] = [];
   let loginMethod = "key";
   let sshLogin = "";
@@ -413,6 +415,20 @@
             ]}
           />
         </div>
+      {:else if page === "mcp"}
+        <h2>MCP</h2>
+        <p class="lead">What agents connected over MCP may do with this tunnel. Off hides it from them.</p>
+        <div class="field">
+          <span>Access</span>
+          <Select
+            testid="tunnel-mcp-level"
+            ariaLabel="MCP access"
+            value={overrides.mcp ?? ""}
+            on:change={(e) => (overrides = { ...overrides, mcp: e.detail || undefined })}
+            options={MCP_OVERRIDES}
+          />
+        </div>
+        <p class="note">{overrides.mcp ? MCP_LEVELS.find((l) => l.value === overrides.mcp)?.hint : "Follows Settings → MCP. When MCP is off there, it is off for every tunnel."}</p>
       {/if}
     </div>
 

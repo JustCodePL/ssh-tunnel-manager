@@ -23,7 +23,7 @@
   $: actions = buildActions({
     tunnels: $tunnels,
     statusOf: (id: string) => getStatus($statuses, id),
-    heldOf: (id: string) => !!$statuses[id]?.heldByTools,
+    heldOf: (id: string) => !!($statuses[id]?.heldByTools || $statuses[id]?.heldByAgent),
     capabilities: $capabilities,
     attachOptions: (id: string) => options[id] ?? [{ protocol: "ssh", label: "Terminal" }],
   });

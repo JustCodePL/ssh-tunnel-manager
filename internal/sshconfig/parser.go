@@ -48,7 +48,10 @@ type HostEntry struct {
 	// ResolveForwardsLocally makes the app resolve forward host names itself
 	// and open each forward to the address it found.
 	ResolveForwardsLocally bool
-	SourceFile             string // absolute path to the file this entry was parsed from
+	// Description is free text about the host, kept as "# stm:description="
+	// lines, one per line of text.
+	Description string
+	SourceFile  string // absolute path to the file this entry was parsed from
 }
 
 // hostMeta holds the host-level stm comments read before a Host line.
@@ -60,6 +63,7 @@ type hostMeta struct {
 	rdpPort                int
 	portlessSuffix         string
 	resolveForwardsLocally bool
+	description            []string
 }
 
 // ParseFile reads an SSH config file and returns host entries for all
@@ -233,6 +237,8 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 				}
 			case "resolve-forwards-locally":
 				meta.resolveForwardsLocally = val == "true"
+			case "description":
+				meta.description = append(meta.description, descriptionLineValue(trimmed))
 			case "forward-portless":
 				pendingFwdPortless = val == "true"
 			case "forward-domain":
@@ -298,6 +304,7 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 				RDPPort:                meta.rdpPort,
 				PortlessSuffix:         meta.portlessSuffix,
 				ResolveForwardsLocally: meta.resolveForwardsLocally,
+				Description:            joinDescription(meta.description),
 			}
 			meta = hostMeta{}
 			resetPendingForward()
@@ -335,7 +342,7 @@ func Parse(scanner *bufio.Scanner) ([]HostEntry, error) {
 		case "user":
 			current.User = val
 		case "identityfile":
-			current.IdentityFile = expandTilde(val)
+			current.IdentityFile = expandTilde(unquoteDirectiveValue(val))
 		case "localforward":
 			if pf, err := parseLocalForward(val); err == nil {
 				pf.Portless = pendingFwdPortless
@@ -399,6 +406,9 @@ func RenderHostBlock(e HostEntry) string {
 	if e.ResolveForwardsLocally {
 		b.WriteString("# stm:resolve-forwards-locally=true\n")
 	}
+	for _, line := range DescriptionLines(e.Description) {
+		fmt.Fprintf(&b, "%s%s\n", descriptionPrefix, line)
+	}
 
 	fmt.Fprintf(&b, "Host %s\n", e.Alias)
 
@@ -412,7 +422,7 @@ func RenderHostBlock(e HostEntry) string {
 		fmt.Fprintf(&b, "    Port %d\n", e.Port)
 	}
 	if e.IdentityFile != "" {
-		fmt.Fprintf(&b, "    IdentityFile %s\n", collapseTilde(e.IdentityFile))
+		fmt.Fprintf(&b, "    IdentityFile %s\n", quoteDirectiveValue(collapseTilde(e.IdentityFile)))
 	}
 	if e.ProxyCommand != "" {
 		fmt.Fprintf(&b, "    ProxyCommand %s\n", e.ProxyCommand)
@@ -460,6 +470,44 @@ func RenderHostBlock(e HostEntry) string {
 	}
 
 	return b.String()
+}
+
+// descriptionPrefix starts each line of a host's description.
+const descriptionPrefix = "# stm:description="
+
+// descriptionLineValue returns the text of one description line. Unlike other
+// metadata it keeps the spaces inside the text; only the line's end is trimmed.
+func descriptionLineValue(trimmed string) string {
+	return strings.TrimRight(strings.TrimPrefix(trimmed, descriptionPrefix), " \t")
+}
+
+// joinDescription turns the description lines of a host back into its text.
+func joinDescription(lines []string) string {
+	return strings.Trim(strings.Join(lines, "\n"), "\n")
+}
+
+// DescriptionLines splits a description into the lines it is written as. Line
+// breaks of any platform end a line; trailing spaces and empty lines at both
+// ends are dropped, so the text reads back exactly as it was written.
+func DescriptionLines(description string) []string {
+	description = strings.ReplaceAll(description, "\r\n", "\n")
+	description = strings.ReplaceAll(description, "\r", "\n")
+	lines := strings.Split(description, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimRight(line, " \t")
+	}
+	for len(lines) > 0 && lines[0] == "" {
+		lines = lines[1:]
+	}
+	for len(lines) > 0 && lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	return lines
+}
+
+// NormalizeDescription returns a description as it reads back from the file.
+func NormalizeDescription(description string) string {
+	return strings.Join(DescriptionLines(description), "\n")
 }
 
 func appendIfValid(entries []HostEntry, e *HostEntry) []HostEntry {
@@ -676,4 +724,20 @@ func IncludedConfigFiles(path string) ([]string, error) {
 		return nil, err
 	}
 	return files, nil
+}
+
+// quoteDirectiveValue puts a value with spaces in double quotes, as OpenSSH reads it.
+func quoteDirectiveValue(v string) string {
+	if strings.ContainsAny(v, " \t") {
+		return `"` + v + `"`
+	}
+	return v
+}
+
+// unquoteDirectiveValue removes the double quotes around a whole value.
+func unquoteDirectiveValue(v string) string {
+	if len(v) >= 2 && strings.HasPrefix(v, `"`) && strings.HasSuffix(v, `"`) {
+		return v[1 : len(v)-1]
+	}
+	return v
 }

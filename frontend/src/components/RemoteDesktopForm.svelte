@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher, onMount } from "svelte";
+  import { MCP_OVERRIDES } from "../lib/mcp.js";
   import { BindCredential, GetCredentialBinding, GetTunnelSettings, ListCredentials, SetTunnelSettings } from "../../bindings/ssh-tunnel-manager/app";
   import { addRemoteDesktop, updateRemoteDesktop, includedConfigFiles, tunnels, remoteDesktops, groups } from "../stores/tunnels";
   import { desktopPort } from "../lib/clients.js";
@@ -43,10 +44,13 @@
   let group = desktop?.group ?? initialGroup;
   let color = desktop?.color ?? "";
   let pinned = desktop?.pinned ?? false;
+  let description = desktop?.description ?? "";
   let sourceFile = desktop?.sourceFile ?? "";
   let login = "";
   let savedLogin = "";
   let clipboard = "";
+  let mcp = "";
+  let savedMCP = "";
   let savedClipboard = "";
   let logins: { value: string; label: string }[] = [];
   let behindHost = "";
@@ -64,7 +68,9 @@
       logins = [{ value: "", label: "Ask when connecting" }, ...all.map((c: any) => ({ value: c.id, label: c.name }))];
       if (desktop) {
         savedLogin = login = (await GetCredentialBinding(desktop.protocol, desktop.id, { remoteHost: "", remotePort: 0 } as any)) || "";
-        savedClipboard = clipboard = (await GetTunnelSettings(desktop.id))?.clipboard ?? "";
+        const current = (await GetTunnelSettings(desktop.id)) ?? ({} as any);
+        savedClipboard = clipboard = current.clipboard ?? "";
+        savedMCP = mcp = current.mcp ?? "";
       }
     } catch (e) {
       console.warn("reading the desktop's login failed:", e);
@@ -93,6 +99,7 @@
       group: group.trim(),
       color,
       pinned,
+      description: description.trim() || undefined,
       sourceFile: isEdit ? desktop?.sourceFile : sourceFile,
     } as RemoteDesktop;
     saving = true;
@@ -106,10 +113,11 @@
         await BindCredential(protocol, id, { remoteHost: "", remotePort: 0 } as any, login);
         savedLogin = login;
       }
-      if (clipboard !== savedClipboard) {
+      if (clipboard !== savedClipboard || mcp !== savedMCP) {
         const current = (await GetTunnelSettings(id)) ?? {};
-        await SetTunnelSettings(id, { ...current, clipboard } as any);
+        await SetTunnelSettings(id, { ...current, clipboard, mcp } as any);
         savedClipboard = clipboard;
+        savedMCP = mcp;
       }
       dispatch("close");
     } catch (e) {
@@ -155,12 +163,17 @@
         <div class="warning" data-testid="desktop-vnc-warning">VNC does not encrypt the connection. Use it only on a network you trust, or through an SSH tunnel.</div>
       {/if}
 
+      <label>description
+        <textarea class="field-control description" data-testid="desktop-description" bind:value={description} rows="2" maxlength="500" placeholder="What this machine is, who uses it"></textarea>
+      </label>
+
       <div class="grid two">
         <span class="field">group <Combobox bind:value={group} options={existingGroups} placeholder="Choose or type a group" testid="desktop-group" /></span>
         <span class="field">saved login <Select bind:value={login} options={logins} ariaLabel="Saved login" testid="desktop-login" /></span>
       </div>
       <div class="grid two">
         <span class="field">clipboard <Select bind:value={clipboard} options={CLIPBOARD_MODES} ariaLabel="Clipboard" testid="desktop-clipboard" /></span>
+        <span class="field">MCP access <Select bind:value={mcp} options={MCP_OVERRIDES} ariaLabel="MCP access" testid="desktop-mcp" /></span>
         {#if !isEdit && files.length > 1}
           <span class="field">config file
             <Select bind:value={sourceFile} options={[{ value: "", label: "~/.ssh/config" }, ...files.slice(1).map((f) => ({ value: f.path, label: f.label }))]} ariaLabel="Config file" testid="desktop-file" />
@@ -264,6 +277,13 @@
   }
   label input.field-control {
     padding: 5px 8px;
+  }
+  textarea.description {
+    padding: 5px 8px;
+    resize: vertical;
+    line-height: 1.4;
+    font: inherit;
+    color: var(--text);
   }
   .segmented {
     align-self: flex-start;

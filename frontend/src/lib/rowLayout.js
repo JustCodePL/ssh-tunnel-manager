@@ -3,6 +3,7 @@ export const ROW_TOOLS = [
   { key: "files", tool: "files", label: "Files", shortcut: "f" },
   { key: "logs", tool: "logs", label: "Logs", shortcut: "l" },
   { key: "disk", tool: "disk", label: "Disk", shortcut: "d" },
+  { key: "command", tool: "command", label: "Command", shortcut: "c" },
   { key: "docker", tool: "docker", label: "Docker", shortcut: "o" },
   { key: "htop", tool: "htop", label: "htop", shortcut: "h" },
 ];
@@ -32,6 +33,14 @@ export function toolsIn(row, place, caps) {
     // shown in the row, so expanding never hides anything.
     return place === "row" ? where === "row" : where !== "off";
   });
+}
+
+/**
+ * @param {string | undefined} description a tunnel's or desktop's description
+ * @returns {string} its first non-empty line, which the list shows
+ */
+export function descriptionFirstLine(description) {
+  return (description ?? "").split("\n").find((line) => line.trim() !== "")?.trim() ?? "";
 }
 
 /** @param {string | undefined} error @returns {string} one short line */

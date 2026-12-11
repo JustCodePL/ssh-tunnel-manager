@@ -2,6 +2,7 @@ package main
 
 import (
 	"log/slog"
+	"time"
 
 	"ssh-tunnel-manager/internal/config"
 	"ssh-tunnel-manager/internal/prefs"
@@ -29,9 +30,11 @@ func (a *App) isToolHeld(tunnelID string) bool {
 	return a.toolHeld[tunnelID]
 }
 
-// statusWithHold marks an event of a connection that only tools hold.
+// statusWithHold marks an event of a connection that only tools or agents hold.
 func (a *App) statusWithHold(event ssh.StatusEvent) ssh.StatusEvent {
-	event.HeldByTools = a.isToolHeld(event.TunnelID) && isActiveStatus(event.Status)
+	active := isActiveStatus(event.Status)
+	event.HeldByTools = a.isToolHeld(event.TunnelID) && active
+	event.HeldByAgent = a.isAgentHeld(event.TunnelID) && active
 	return event
 }
 
@@ -49,6 +52,16 @@ func isActiveStatus(status config.TunnelStatus) bool {
 func (a *App) connectForTool(tunnelID string) error {
 	status, known := a.manager.GetStatuses()[tunnelID]
 	if known && isActiveStatus(status.Status) {
+		// A connection an agent opened stays open for its tools after the agent.
+		a.holdMu.Lock()
+		shared := !a.userOn[tunnelID] && !a.toolHeld[tunnelID] && len(a.agentHeld[tunnelID]) > 0
+		if shared {
+			a.toolHeld[tunnelID] = true
+		}
+		a.holdMu.Unlock()
+		if shared {
+			a.emitOwnership(tunnelID)
+		}
 		return nil
 	}
 	a.holdMu.Lock()
@@ -86,14 +99,43 @@ func (a *App) claimFromTools(tunnelID string) bool {
 }
 
 // claimForUser makes the user the owner of a tunnel's connection. It reports
-// whether tools held it and whether the user had already turned it on.
-func (a *App) claimForUser(tunnelID string) (held, wasOn bool) {
+// who held it before, for ConnectTunnel to give it back if connecting fails.
+func (a *App) claimForUser(tunnelID string) priorOwner {
 	a.holdMu.Lock()
 	defer a.holdMu.Unlock()
-	held, wasOn = a.toolHeld[tunnelID], a.userOn[tunnelID]
+	prior := priorOwner{toolHeld: a.toolHeld[tunnelID], agentHolds: a.agentHeld[tunnelID],
+		agentOpened: a.agentOpened[tunnelID], wasOn: a.userOn[tunnelID]}
 	delete(a.toolHeld, tunnelID)
+	a.forgetAgentHolds(tunnelID)
 	a.userOn[tunnelID] = true
-	return held, wasOn
+	return prior
+}
+
+// priorOwner is who held a connection before the user claimed it.
+type priorOwner struct {
+	toolHeld    bool
+	agentHolds  map[string]time.Time
+	agentOpened bool
+	wasOn       bool
+}
+
+// held reports a connection tools or agents held.
+func (p priorOwner) held() bool { return p.toolHeld || len(p.agentHolds) > 0 }
+
+// restore gives a connection back to whoever held it before claimForUser.
+func (a *App) restoreOwner(tunnelID string, p priorOwner) {
+	a.holdMu.Lock()
+	defer a.holdMu.Unlock()
+	if p.toolHeld {
+		a.toolHeld[tunnelID] = true
+	}
+	if len(p.agentHolds) > 0 {
+		a.agentHeld[tunnelID] = p.agentHolds
+		a.agentOpened[tunnelID] = p.agentOpened
+	}
+	if !p.wasOn {
+		delete(a.userOn, tunnelID)
+	}
 }
 
 // forgetOwner records that nobody wants a tunnel's connection any more.
@@ -102,6 +144,7 @@ func (a *App) forgetOwner(tunnelID string) {
 	defer a.holdMu.Unlock()
 	delete(a.toolHeld, tunnelID)
 	delete(a.userOn, tunnelID)
+	a.forgetAgentHolds(tunnelID)
 }
 
 // renameOwner moves a tunnel's owner to its new name. An active connection
@@ -115,8 +158,13 @@ func (a *App) renameOwner(oldID, newID string, active bool) {
 	if a.userOn[oldID] && !active {
 		a.userOn[newID] = true
 	}
+	if holders := a.agentHeld[oldID]; len(holders) > 0 && !active {
+		a.agentHeld[newID] = holders
+		a.agentOpened[newID] = true
+	}
 	delete(a.toolHeld, oldID)
 	delete(a.userOn, oldID)
+	a.forgetAgentHolds(oldID)
 }
 
 // handedToUser reports a connection the user took from its tools, and that the
@@ -124,7 +172,7 @@ func (a *App) renameOwner(oldID, newID string, active bool) {
 func (a *App) handedToUser(tunnelID string) bool {
 	a.holdMu.Lock()
 	defer a.holdMu.Unlock()
-	return !a.toolHeld[tunnelID] && a.releasing[tunnelID] == 0
+	return !a.toolHeld[tunnelID] && len(a.agentHeld[tunnelID]) == 0 && a.releasing[tunnelID] == 0
 }
 
 // emitOwnership tells the windows and the tray that a connection changed hands
@@ -152,7 +200,7 @@ func (a *App) handleStatus(event ssh.StatusEvent) {
 	a.emitStatus(event)
 	// The user may have turned the tunnel on after this event was marked as
 	// held by tools; then it went out after the change of hands. Correct it.
-	if event.HeldByTools && a.handedToUser(event.TunnelID) {
+	if (event.HeldByTools || event.HeldByAgent) && a.handedToUser(event.TunnelID) {
 		a.emitOwnership(event.TunnelID)
 	}
 }
@@ -202,15 +250,24 @@ func (a *App) connectionTabs(tunnelID string) []windows.TabRef {
 func (a *App) releaseIdleToolConnections() {
 	a.holdMu.Lock()
 	var idle []string
+	var toAgents []string
 	for id := range a.toolHeld {
 		if a.toolOpening[id] > 0 || len(a.connectionTabs(id)) > 0 {
 			continue
 		}
-		idle = append(idle, id)
 		delete(a.toolHeld, id)
+		// An agent still uses the connection: it stays open for the agent.
+		if len(a.agentHeld[id]) > 0 {
+			toAgents = append(toAgents, id)
+			continue
+		}
+		idle = append(idle, id)
 		a.releasing[id]++
 	}
 	a.holdMu.Unlock()
+	for _, id := range toAgents {
+		a.emitOwnership(id)
+	}
 	for _, id := range idle {
 		// A connection that failed is already closed; its error stays shown.
 		if status, ok := a.manager.GetStatuses()[id]; ok && isActiveStatus(status.Status) {

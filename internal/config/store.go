@@ -295,6 +295,7 @@ func toHostEntry(t TunnelConfig) sshconfig.HostEntry {
 		RDPPort:                t.RDPPort,
 		PortlessSuffix:         t.PortlessSuffix,
 		ResolveForwardsLocally: t.ResolveForwardsLocally,
+		Description:            t.Description,
 		SourceFile:             t.SourceFile,
 	}
 	for _, pf := range t.PortForwards {
@@ -332,6 +333,7 @@ func fromHostEntry(e sshconfig.HostEntry) TunnelConfig {
 		RDPPort:                e.RDPPort,
 		PortlessSuffix:         e.PortlessSuffix,
 		ResolveForwardsLocally: e.ResolveForwardsLocally,
+		Description:            e.Description,
 		SourceFile:             e.SourceFile,
 		SourceFileLabel:        sshconfig.CollapseTildePath(e.SourceFile),
 	}

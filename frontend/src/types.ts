@@ -34,6 +34,8 @@ export interface TunnelConfig {
   portlessSuffix?: string;
   // Resolve forward host names on this computer instead of on the SSH server.
   resolveForwardsLocally?: boolean;
+  /** Free text about the host, up to 500 characters over several lines. */
+  description?: string;
   sourceFile?: string;
   sourceFileLabel?: string;
 }
@@ -44,6 +46,8 @@ export interface StatusEvent {
   error?: string;
   /** Only open tools keep the connection: it closes with the last of them. */
   heldByTools?: boolean;
+  /** An agent connected over MCP keeps the connection: it closes when the agent is done. */
+  heldByAgent?: boolean;
 }
 
 export interface PortForwardError {
@@ -74,6 +78,7 @@ export interface RemoteDesktop {
   group: string;
   color?: string;
   pinned: boolean;
+  description?: string;
   sourceFile?: string;
   sourceFileLabel?: string;
 }

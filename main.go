@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -20,6 +21,11 @@ import (
 var assets embed.FS
 
 func main() {
+	// The MCP bridge runs next to the app and must not touch its log file.
+	if len(os.Args) > 1 && os.Args[1] == mcpCommand {
+		os.Exit(runMCPBridge())
+	}
+
 	logWriter := io.Writer(os.Stderr)
 	if logFile := openLogFile(); logFile != nil {
 		defer logFile.Close()
@@ -112,9 +118,10 @@ func runApplication(app *App, p prefs.Prefs, startHidden bool) error {
 			// channels can never leave both variants running side by side.
 			UniqueID: singleInstanceID(isSmokeTest()),
 			ExitCode: secondInstanceExitCode(isSmokeTest()),
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				// A second smoke test must not move this one's windows.
-				if !isSmokeTest() {
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+				// A second smoke test must not move this one's windows, and
+				// an MCP bridge starting the app (--hidden) shows nothing.
+				if !isSmokeTest() && !slices.Contains(data.Args, "--hidden") {
 					app.showWindow()
 				}
 			},

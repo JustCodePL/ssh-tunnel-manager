@@ -71,6 +71,12 @@ export class StatusEvent {
      */
     "heldByTools"?: boolean;
 
+    /**
+     * HeldByAgent is true while an agent connected over MCP keeps the
+     * connection: it closes when the agent's session ends.
+     */
+    "heldByAgent"?: boolean;
+
     /** Creates a new StatusEvent instance. */
     constructor($$source: Partial<StatusEvent> = {}) {
         if (!("tunnelId" in $$source)) {

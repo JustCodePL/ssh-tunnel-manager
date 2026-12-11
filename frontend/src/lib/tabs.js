@@ -7,6 +7,7 @@ const NAMES = {
   docker: "Docker",
   htop: "htop",
   disk: "Disk",
+  command: "Command",
   logs: "Logs",
   settings: "Settings",
   "tunnel-settings": "Settings",

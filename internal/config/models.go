@@ -1,6 +1,13 @@
 package config
 
-import "time"
+import (
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"ssh-tunnel-manager/internal/sshconfig"
+)
 
 // LogEntry holds a single log line for a tunnel connection.
 type LogEntry struct {
@@ -110,9 +117,12 @@ type TunnelConfig struct {
 	// opens each forward to the address found, instead of letting the SSH
 	// server resolve the name. A workaround for SSH servers that cannot, such
 	// as macOS sshd, which crashes on a forward to a host name.
-	ResolveForwardsLocally bool   `json:"resolveForwardsLocally,omitempty"`
-	SourceFile             string `json:"sourceFile,omitempty"`
-	SourceFileLabel        string `json:"sourceFileLabel,omitempty"`
+	ResolveForwardsLocally bool `json:"resolveForwardsLocally,omitempty"`
+	// Description is free text about the host, up to MaxDescriptionLength
+	// characters over several lines.
+	Description     string `json:"description,omitempty"`
+	SourceFile      string `json:"sourceFile,omitempty"`
+	SourceFileLabel string `json:"sourceFileLabel,omitempty"`
 }
 
 // ConfigFileInfo describes an SSH config file that can be edited.
@@ -137,8 +147,26 @@ type RemoteDesktop struct {
 	Group           string `json:"group"`
 	Color           string `json:"color,omitempty"`
 	Pinned          bool   `json:"pinned"`
+	Description     string `json:"description,omitempty"`
 	SourceFile      string `json:"sourceFile,omitempty"`
 	SourceFileLabel string `json:"sourceFileLabel,omitempty"`
+}
+
+// MaxDescriptionLength is the longest description of a tunnel or remote
+// desktop, in characters.
+const MaxDescriptionLength = 500
+
+// ValidateDescription checks a description's length, counted in characters
+// after line breaks are normalized.
+func ValidateDescription(description string) error {
+	normalized := sshconfig.NormalizeDescription(description)
+	if n := utf8.RuneCountInString(normalized); n > MaxDescriptionLength {
+		return fmt.Errorf("the description has %d characters, at most %d are allowed", n, MaxDescriptionLength)
+	}
+	if strings.ContainsFunc(normalized, func(r rune) bool { return (r < 0x20 && r != '\n' && r != '\t') || r == 0x7f }) {
+		return fmt.Errorf("the description cannot contain control characters")
+	}
+	return nil
 }
 
 // RemoteDesktopID returns the ID of the remote desktop with the given name.

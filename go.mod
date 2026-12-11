@@ -3,6 +3,7 @@ module ssh-tunnel-manager
 go 1.26.0
 
 require (
+	github.com/Microsoft/go-winio v0.6.2
 	github.com/gorilla/websocket v1.5.3
 	github.com/miekg/dns v1.1.72
 	github.com/pkg/sftp v1.13.10

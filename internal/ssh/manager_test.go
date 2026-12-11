@@ -119,3 +119,22 @@ func TestConnectStopsAfterMaxAttempts(t *testing.T) {
 		t.Errorf("failed attempts after a manual retry = %d, want %d", got, 2*maxConnectAttempts)
 	}
 }
+
+func TestConnectWhileConnectingKeepsTheRunningAttempt(t *testing.T) {
+	m := NewManager(func(StatusEvent) {}, nil)
+	for _, status := range []config.TunnelStatus{config.StatusConnecting, config.StatusReconnecting} {
+		running := &runningTunnel{cancel: func() {}, status: status, done: make(chan struct{})}
+		m.mu.Lock()
+		m.tunnels["nas"] = running
+		m.mu.Unlock()
+		if err := m.Connect(config.TunnelConfig{ID: "nas", Name: "nas", Host: "127.0.0.1"}); err != nil {
+			t.Fatalf("Connect while %s = %v", status, err)
+		}
+		m.mu.Lock()
+		same := m.tunnels["nas"] == running
+		m.mu.Unlock()
+		if !same {
+			t.Fatalf("Connect while %s started a second loop", status)
+		}
+	}
+}
