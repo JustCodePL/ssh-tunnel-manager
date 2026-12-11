@@ -10,6 +10,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/pkg/sftp"
+	"golang.org/x/crypto/ssh"
+
 	"ssh-tunnel-manager/internal/config"
 	"ssh-tunnel-manager/internal/dns"
 )
@@ -37,6 +40,9 @@ type StatusEvent struct {
 	// HeldByTools is true while only open tools keep the connection: a tool
 	// opened it, and the user has not turned the tunnel on. The app layer sets it.
 	HeldByTools bool `json:"heldByTools,omitempty"`
+	// HeldByAgent is true while an agent connected over MCP keeps the
+	// connection: it closes when the agent's session ends.
+	HeldByAgent bool `json:"heldByAgent,omitempty"`
 }
 
 // EventEmitter is called whenever a tunnel status changes.
@@ -196,6 +202,11 @@ func (m *Manager) Connect(cfg config.TunnelConfig) error {
 	if rt, exists := m.tunnels[cfg.ID]; exists && rt.status == config.StatusConnected {
 		m.mu.Unlock()
 		return fmt.Errorf("tunnel %q is already connected", cfg.Name)
+	}
+	if rt, exists := m.tunnels[cfg.ID]; exists && (rt.status == config.StatusConnecting || rt.status == config.StatusReconnecting) {
+		// A second loop would orphan the first, with its listeners.
+		m.mu.Unlock()
+		return nil
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -461,6 +472,24 @@ func (m *Manager) RunCommand(ctx context.Context, tunnelID, cmd string) (string,
 		return "", err
 	}
 	return tun.RunCommand(ctx, cmd)
+}
+
+// NewSession opens a session on the live SSH client of a connected tunnel.
+func (m *Manager) NewSession(ctx context.Context, tunnelID string) (*ssh.Session, error) {
+	tun, err := m.connectedTunnel(tunnelID)
+	if err != nil {
+		return nil, err
+	}
+	return tun.NewSession(ctx)
+}
+
+// NewSFTP opens an SFTP client over a connected tunnel's own connection.
+func (m *Manager) NewSFTP(tunnelID string) (*sftp.Client, error) {
+	tun, err := m.connectedTunnel(tunnelID)
+	if err != nil {
+		return nil, err
+	}
+	return tun.NewSFTP()
 }
 
 // DialRemote opens a TCP connection to addr through a connected tunnel.

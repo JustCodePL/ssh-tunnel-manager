@@ -76,8 +76,10 @@ const FEATURE_SECTIONS = [
   "resources",
   "docker",
   "terminal-files",
+  "command",
   "logs-htop",
   "portless",
+  "mcp",
   "auth",
   "updates",
 ];

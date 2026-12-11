@@ -4,6 +4,7 @@ export const icons: Record<string, string> = {
   files: '<path d="M3 7a2 2 0 012-2h4l2 3h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',
   logs: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',
+  command: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
   disk: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>',
   docker: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
   htop: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',

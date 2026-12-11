@@ -35,6 +35,7 @@
   import { exportTunnels, remoteDesktops, tunnels } from "../stores/tunnels";
   import Select from "../components/Select.svelte";
   import RowLayoutEditor from "./RowLayoutEditor.svelte";
+  import McpSettings from "./McpSettings.svelte";
 
   const websiteUrl = "https://justcodepl.github.io/ssh-tunnel-manager/";
   const githubUrl = "https://github.com/JustCodePL/ssh-tunnel-manager";
@@ -50,6 +51,7 @@
     { id: "windows", label: "Windows" },
     { id: "monitoring", label: "Monitoring" },
     { id: "credentials", label: "Credentials" },
+    { id: "mcp", label: "MCP" },
     { id: "maintenance", label: "Maintenance" },
     { id: "updates", label: "Updates" },
   ];
@@ -444,6 +446,8 @@
           <p class="note">No saved logins yet. A login that works in a remote desktop can be saved here too.</p>
         {/if}
       {/if}
+    {:else if page === "mcp"}
+      <McpSettings />
     {:else if page === "maintenance"}
       <h2>Maintenance</h2>
       <p class="lead">Checks and repairs for what the app sets up on this system.</p>

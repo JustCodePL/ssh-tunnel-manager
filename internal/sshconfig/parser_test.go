@@ -943,3 +943,22 @@ func TestForwardProtocolUnknownValueIsIgnored(t *testing.T) {
 		t.Fatalf("entries = %+v", entries)
 	}
 }
+
+func TestIdentityFileWithSpacesIsQuoted(t *testing.T) {
+	path := "/Users/me/Library/Application Support/keys/id_ed25519"
+	block := RenderHostBlock(HostEntry{Alias: "nas", HostName: "nas.local", IdentityFile: path})
+	if !strings.Contains(block, `IdentityFile "`+path+`"`) {
+		t.Fatalf("block = %q, want the path quoted", block)
+	}
+	entries, err := parseString(block)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("parse = %v, %v", entries, err)
+	}
+	if entries[0].IdentityFile != path {
+		t.Fatalf("IdentityFile = %q, want %q", entries[0].IdentityFile, path)
+	}
+	plain := RenderHostBlock(HostEntry{Alias: "nas", HostName: "nas.local", IdentityFile: "/k/id"})
+	if !strings.Contains(plain, "IdentityFile /k/id\n") {
+		t.Fatalf("a path without spaces is quoted: %q", plain)
+	}
+}

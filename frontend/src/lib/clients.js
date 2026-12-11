@@ -30,6 +30,7 @@ export function clientRows(tunnels, desktops, attachOptions) {
       group: d.group ?? "",
       pinned: !!d.pinned,
       color: d.color ?? "",
+      description: d.description ?? "",
       spec: { tool: clientTool(d.protocol), tunnelId: d.id },
       desktop: d,
     });
@@ -46,6 +47,7 @@ export function clientRows(tunnels, desktops, attachOptions) {
         group: t.group ?? "",
         pinned: !!t.pinned,
         color: t.color ?? "",
+        description: t.description ?? "",
         spec: { tool: clientTool(option.protocol), tunnelId: t.id },
         tunnel: t,
       });

@@ -35,10 +35,10 @@ export async function connect(page: Page, name: string) {
 /** Turns a tunnel off, agreeing to close the tools that run over it. */
 export async function disconnect(page: Page, name: string) {
   const row = tunnel(page, name);
-  if ((await row.getAttribute("data-held")) === "tools") {
-    // The switch of a connection only tools hold turns it on first.
+  if ((await row.getAttribute("data-held")) !== null) {
+    // The switch of a connection only tools or an agent hold turns it on first.
     await toggle(page, name).click();
-    await expect(row).not.toHaveAttribute("data-held", "tools");
+    await expect(row).not.toHaveAttribute("data-held", /.+/);
   }
   if ((await row.getAttribute("data-status")) === "connected") {
     await toggle(page, name).click();

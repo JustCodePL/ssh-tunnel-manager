@@ -105,6 +105,9 @@ func (a *App) SetTunnelSettings(tunnelID string, s prefs.TunnelSettings) error {
 	default:
 		return fmt.Errorf("unknown clipboard mode %q", s.Clipboard)
 	}
+	if err := validateMCPOverride(s.MCP); err != nil {
+		return err
+	}
 	for _, mode := range []string{s.RDP, s.VNC} {
 		switch mode {
 		case "", rdpModeOn, rdpModeOff:
@@ -117,10 +120,15 @@ func (a *App) SetTunnelSettings(tunnelID string, s prefs.TunnelSettings) error {
 	for id, settings := range p.Tunnels {
 		tunnels[id] = settings
 	}
+	mcpChanged := p.Tunnels[tunnelID].MCP != s.MCP
 	tunnels[tunnelID] = s
 	p.Tunnels = tunnels
 	if err := a.prefs.Set(p); err != nil {
 		return err
+	}
+	if mcpChanged {
+		a.clearMCPAllowances()
+		a.notifyMCPToolsChanged()
 	}
 	a.emit(eventSettingsChange)
 	return nil

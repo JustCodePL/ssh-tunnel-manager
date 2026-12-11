@@ -45,6 +45,8 @@ export default async function globalSetup() {
   const fixture = spawn(bin("e2e-fixture"), [home, String(CONTROL_PORT)], { stdio: "inherit" });
   await waitFor(`http://127.0.0.1:${CONTROL_PORT}/health`, "fixture", fixture);
 
+  // A short socket path: a Unix socket's path has a length limit.
+  const mcpSocket = process.platform === "win32" ? `\\\\.\\pipe\\stm-e2e-${process.pid}` : join(work, "mcp.sock");
   const app = spawn(bin("stm-server"), [], {
     cwd: work,
     // An agent socket that does not exist keeps the user's own SSH agent out of the tests.
@@ -54,10 +56,11 @@ export default async function globalSetup() {
       USERPROFILE: home,
       SSH_AUTH_SOCK: join(home, "no-agent.sock"),
       STM_E2E_PORT: String(APP_PORT),
+      STM_MCP_SOCKET: mcpSocket,
     },
     stdio: process.env.STM_E2E_VERBOSE ? "inherit" : "ignore",
   });
   await waitFor(`http://127.0.0.1:${APP_PORT}/`, "app", app);
 
-  writeFileSync(join(here, ".state.json"), JSON.stringify({ pids: [fixture.pid, app.pid], work, home }));
+  writeFileSync(join(here, ".state.json"), JSON.stringify({ pids: [fixture.pid, app.pid], work, home, mcpSocket, server: bin("stm-server") }));
 }

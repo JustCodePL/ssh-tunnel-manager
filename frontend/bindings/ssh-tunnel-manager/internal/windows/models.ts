@@ -93,6 +93,7 @@ export enum Tool {
     ToolDocker = "docker",
     ToolHtop = "htop",
     ToolDisk = "disk",
+    ToolCommand = "command",
     ToolLogs = "logs",
     ToolSettings = "settings",
     ToolTunnelSettings = "tunnel-settings",

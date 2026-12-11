@@ -63,6 +63,13 @@ export function AddTunnel(t: config$0.TunnelConfig): $CancellablePromise<void> {
 }
 
 /**
+ * AnswerConsent records the user's answer: allow, session or deny.
+ */
+export function AnswerConsent(id: string, answer: string): $CancellablePromise<void> {
+    return $Call.ByID(134900703, id, answer);
+}
+
+/**
  * AnswerHostKey records the user's decision about a host key question. An
  * answer to a question that is no longer waiting is ignored.
  */
@@ -136,6 +143,13 @@ export function CheckRemoteDesktops(ids: string[]): $CancellablePromise<{ [_ in 
     return $Call.ByID(1361330792, ids).then(($result: any) => {
         return $$createType2($result);
     });
+}
+
+/**
+ * ClearMCPLog empties the log the settings show. The file keeps its lines.
+ */
+export function ClearMCPLog(): $CancellablePromise<void> {
+    return $Call.ByID(4245943052);
 }
 
 /**
@@ -341,6 +355,25 @@ export function GetConnectionTools(tunnelIDs: string[]): $CancellablePromise<$mo
 }
 
 /**
+ * GetConsentRequest returns a waiting request, for its window. The ID "next"
+ * returns the oldest one, for a build without native windows.
+ */
+export function GetConsentRequest(id: string): $CancellablePromise<$models.ConsentRequest | null> {
+    return $Call.ByID(1459294760, id).then(($result: any) => {
+        return $$createType12($result);
+    });
+}
+
+/**
+ * GetConsentRequests lists the waiting requests, oldest first.
+ */
+export function GetConsentRequests(): $CancellablePromise<$models.ConsentRequest[]> {
+    return $Call.ByID(1212015937).then(($result: any) => {
+        return $$createType13($result);
+    });
+}
+
+/**
  * GetCredentialBinding returns the login assigned to a target, or an empty ID.
  */
 export function GetCredentialBinding(protocol: string, tunnelID: string, target: $models.ForwardTarget): $CancellablePromise<string> {
@@ -359,7 +392,7 @@ export function GetCurrentVersion(): $CancellablePromise<string> {
  */
 export function GetDiagnostics(): $CancellablePromise<$models.Diagnostics> {
     return $Call.ByID(2811458213).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType14($result);
     });
 }
 
@@ -374,7 +407,7 @@ export function GetDiagnostics(): $CancellablePromise<$models.Diagnostics> {
  */
 export function GetDiskUsage(tunnelID: string): $CancellablePromise<sysstats$0.DiskMount[]> {
     return $Call.ByID(645751065, tunnelID).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType16($result);
     });
 }
 
@@ -386,7 +419,7 @@ export function GetDiskUsage(tunnelID: string): $CancellablePromise<sysstats$0.D
  */
 export function GetDockerContainerDetails(tunnelID: string, containerID: string): $CancellablePromise<sysstats$0.DockerContainerDetails> {
     return $Call.ByID(3578784272, tunnelID, containerID).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType17($result);
     });
 }
 
@@ -395,7 +428,7 @@ export function GetDockerContainerDetails(tunnelID: string, containerID: string)
  */
 export function GetEffectiveSettings(): $CancellablePromise<{ [_ in string]?: $models.EffectiveSettings }> {
     return $Call.ByID(2620386357).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType19($result);
     });
 }
 
@@ -414,7 +447,44 @@ export function GetGroups(): $CancellablePromise<string[]> {
  */
 export function GetIncludedConfigFiles(): $CancellablePromise<config$0.ConfigFileInfo[]> {
     return $Call.ByID(2102253748).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType21($result);
+    });
+}
+
+/**
+ * GetMCPClients lists the connected agents.
+ */
+export function GetMCPClients(): $CancellablePromise<$models.MCPClient[]> {
+    return $Call.ByID(3720847375).then(($result: any) => {
+        return $$createType23($result);
+    });
+}
+
+/**
+ * GetMCPLog returns the MCP log, newest last, optionally only one tunnel's or
+ * one client's entries.
+ */
+export function GetMCPLog(tunnel: string, client: string): $CancellablePromise<$models.MCPLogEntry[]> {
+    return $Call.ByID(1433730329, tunnel, client).then(($result: any) => {
+        return $$createType25($result);
+    });
+}
+
+/**
+ * GetMCPLogClients lists the clients in the MCP log, for its filter.
+ */
+export function GetMCPLogClients(): $CancellablePromise<string[]> {
+    return $Call.ByID(3772657043).then(($result: any) => {
+        return $$createType8($result);
+    });
+}
+
+/**
+ * GetMCPSettings returns the MCP tab's state.
+ */
+export function GetMCPSettings(): $CancellablePromise<$models.MCPSettingsView> {
+    return $Call.ByID(4245252768).then(($result: any) => {
+        return $$createType26($result);
     });
 }
 
@@ -431,7 +501,7 @@ export function GetMainTab(): $CancellablePromise<string> {
  */
 export function GetPendingHostKey(): $CancellablePromise<$models.HostKeyPrompt | null> {
     return $Call.ByID(1848268199).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType28($result);
     });
 }
 
@@ -441,7 +511,7 @@ export function GetPendingHostKey(): $CancellablePromise<$models.HostKeyPrompt |
  */
 export function GetPortlessFallback(): $CancellablePromise<$models.PortlessFallbackStatus | null> {
     return $Call.ByID(495442527).then(($result: any) => {
-        return $$createType22($result);
+        return $$createType30($result);
     });
 }
 
@@ -451,7 +521,7 @@ export function GetPortlessFallback(): $CancellablePromise<$models.PortlessFallb
  */
 export function GetPortlessServiceStatus(): $CancellablePromise<$models.PortlessServiceStatus> {
     return $Call.ByID(1017703362).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType31($result);
     });
 }
 
@@ -464,7 +534,7 @@ export function GetPortlessServiceStatus(): $CancellablePromise<$models.Portless
  */
 export function GetProcessStats(tunnelID: string): $CancellablePromise<sysstats$0.ProcessStats> {
     return $Call.ByID(3998423223, tunnelID).then(($result: any) => {
-        return $$createType24($result);
+        return $$createType32($result);
     });
 }
 
@@ -473,7 +543,7 @@ export function GetProcessStats(tunnelID: string): $CancellablePromise<sysstats$
  */
 export function GetRDPLogin(tunnelID: string, target: $models.ForwardTarget): $CancellablePromise<$models.RDPSavedLogin> {
     return $Call.ByID(2583446952, tunnelID, target).then(($result: any) => {
-        return $$createType25($result);
+        return $$createType33($result);
     });
 }
 
@@ -482,7 +552,7 @@ export function GetRDPLogin(tunnelID: string, target: $models.ForwardTarget): $C
  */
 export function GetRemoteDesktops(): $CancellablePromise<config$0.RemoteDesktop[]> {
     return $Call.ByID(1574732696).then(($result: any) => {
-        return $$createType26($result);
+        return $$createType34($result);
     });
 }
 
@@ -491,7 +561,7 @@ export function GetRemoteDesktops(): $CancellablePromise<config$0.RemoteDesktop[
  */
 export function GetSSHHostKeys(tunnelID: string): $CancellablePromise<$models.SSHHostKey[]> {
     return $Call.ByID(123891905, tunnelID).then(($result: any) => {
-        return $$createType28($result);
+        return $$createType36($result);
     });
 }
 
@@ -501,7 +571,7 @@ export function GetSSHHostKeys(tunnelID: string): $CancellablePromise<$models.SS
  */
 export function GetSavedCapabilities(): $CancellablePromise<{ [_ in string]?: sysstats$0.Capabilities }> {
     return $Call.ByID(873420004).then(($result: any) => {
-        return $$createType30($result);
+        return $$createType38($result);
     });
 }
 
@@ -513,7 +583,7 @@ export function GetSavedCapabilities(): $CancellablePromise<{ [_ in string]?: sy
  */
 export function GetServerCapabilities(tunnelID: string): $CancellablePromise<sysstats$0.Capabilities> {
     return $Call.ByID(1639110850, tunnelID).then(($result: any) => {
-        return $$createType29($result);
+        return $$createType37($result);
     });
 }
 
@@ -530,7 +600,7 @@ export function GetServerCapabilities(tunnelID: string): $CancellablePromise<sys
  */
 export function GetServerStats(tunnelID: string): $CancellablePromise<sysstats$0.ServerStats> {
     return $Call.ByID(3005431887, tunnelID).then(($result: any) => {
-        return $$createType31($result);
+        return $$createType39($result);
     });
 }
 
@@ -546,7 +616,7 @@ export function GetStartMinimized(): $CancellablePromise<boolean> {
  */
 export function GetToolWindow(name: string): $CancellablePromise<windows$0.Window> {
     return $Call.ByID(17745977, name).then(($result: any) => {
-        return $$createType32($result);
+        return $$createType40($result);
     });
 }
 
@@ -555,7 +625,7 @@ export function GetToolWindow(name: string): $CancellablePromise<windows$0.Windo
  */
 export function GetTunnelLogs(tunnelID: string): $CancellablePromise<config$0.LogEntry[]> {
     return $Call.ByID(3707372042, tunnelID).then(($result: any) => {
-        return $$createType34($result);
+        return $$createType42($result);
     });
 }
 
@@ -564,7 +634,7 @@ export function GetTunnelLogs(tunnelID: string): $CancellablePromise<config$0.Lo
  */
 export function GetTunnelSettings(tunnelID: string): $CancellablePromise<prefs$0.TunnelSettings> {
     return $Call.ByID(275296940, tunnelID).then(($result: any) => {
-        return $$createType35($result);
+        return $$createType43($result);
     });
 }
 
@@ -573,7 +643,7 @@ export function GetTunnelSettings(tunnelID: string): $CancellablePromise<prefs$0
  */
 export function GetTunnelStatuses(): $CancellablePromise<{ [_ in string]?: ssh$0.StatusEvent }> {
     return $Call.ByID(1781920467).then(($result: any) => {
-        return $$createType37($result);
+        return $$createType45($result);
     });
 }
 
@@ -582,7 +652,7 @@ export function GetTunnelStatuses(): $CancellablePromise<{ [_ in string]?: ssh$0
  */
 export function GetTunnels(): $CancellablePromise<config$0.TunnelConfig[]> {
     return $Call.ByID(2458647734).then(($result: any) => {
-        return $$createType39($result);
+        return $$createType47($result);
     });
 }
 
@@ -598,7 +668,7 @@ export function GetUpdateChannel(): $CancellablePromise<string> {
  */
 export function GetVNCLogin(tunnelID: string, target: $models.ForwardTarget): $CancellablePromise<$models.VNCSavedLogin> {
     return $Call.ByID(693130777, tunnelID, target).then(($result: any) => {
-        return $$createType40($result);
+        return $$createType48($result);
     });
 }
 
@@ -608,7 +678,7 @@ export function GetVNCLogin(tunnelID: string, target: $models.ForwardTarget): $C
  */
 export function ImportPreview(path: string): $CancellablePromise<config$0.TunnelConfig[]> {
     return $Call.ByID(3662914056, path).then(($result: any) => {
-        return $$createType39($result);
+        return $$createType47($result);
     });
 }
 
@@ -618,7 +688,7 @@ export function ImportPreview(path: string): $CancellablePromise<config$0.Tunnel
  */
 export function ImportPreviewRemoteDesktops(path: string): $CancellablePromise<config$0.RemoteDesktop[]> {
     return $Call.ByID(2323637887, path).then(($result: any) => {
-        return $$createType26($result);
+        return $$createType34($result);
     });
 }
 
@@ -628,7 +698,7 @@ export function ImportPreviewRemoteDesktops(path: string): $CancellablePromise<c
  */
 export function ImportRemoteDesktops(path: string, names: string[]): $CancellablePromise<$models.RemoteDesktopImport> {
     return $Call.ByID(3732882363, path, names).then(($result: any) => {
-        return $$createType41($result);
+        return $$createType49($result);
     });
 }
 
@@ -659,7 +729,7 @@ export function InstallUpdate(): $CancellablePromise<void> {
  */
 export function ListCredentials(): $CancellablePromise<$models.CredentialView[]> {
     return $Call.ByID(1708936845).then(($result: any) => {
-        return $$createType43($result);
+        return $$createType51($result);
     });
 }
 
@@ -674,7 +744,7 @@ export function ListCredentials(): $CancellablePromise<$models.CredentialView[]>
  */
 export function ListDockerContainers(tunnelID: string, withStats: boolean): $CancellablePromise<sysstats$0.DockerContainer[]> {
     return $Call.ByID(3393532525, tunnelID, withStats).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType53($result);
     });
 }
 
@@ -692,7 +762,7 @@ export function OpenCommandTerminal(tunnelID: string, command: string): $Cancell
  */
 export function OpenForwardSFTP(tunnelID: string, target: $models.ForwardTarget): $CancellablePromise<$models.SFTPOpenResult | null> {
     return $Call.ByID(267798687, tunnelID, target).then(($result: any) => {
-        return $$createType47($result);
+        return $$createType55($result);
     });
 }
 
@@ -723,7 +793,7 @@ export function OpenPortlessServiceSettings(): $CancellablePromise<void> {
  */
 export function OpenRDP(tunnelID: string, target: $models.ForwardTarget, login: $models.RDPLogin): $CancellablePromise<$models.RDPSession | null> {
     return $Call.ByID(2527362709, tunnelID, target, login).then(($result: any) => {
-        return $$createType49($result);
+        return $$createType57($result);
     });
 }
 
@@ -739,7 +809,7 @@ export function OpenRemoteDesktop(id: string): $CancellablePromise<void> {
  */
 export function OpenSFTP(tunnelID: string): $CancellablePromise<$models.SFTPOpenResult | null> {
     return $Call.ByID(1020096580, tunnelID).then(($result: any) => {
-        return $$createType47($result);
+        return $$createType55($result);
     });
 }
 
@@ -755,7 +825,7 @@ export function OpenTerminal(tunnelID: string): $CancellablePromise<string> {
  */
 export function OpenTool(spec: windows$0.Spec): $CancellablePromise<$models.ToolOpenResult> {
     return $Call.ByID(3221487091, spec).then(($result: any) => {
-        return $$createType50($result);
+        return $$createType58($result);
     });
 }
 
@@ -768,7 +838,7 @@ export function OpenTool(spec: windows$0.Spec): $CancellablePromise<$models.Tool
  */
 export function OpenVNC(tunnelID: string, target: $models.ForwardTarget, login: $models.VNCLogin): $CancellablePromise<$models.VNCConnection | null> {
     return $Call.ByID(1309130230, tunnelID, target, login).then(($result: any) => {
-        return $$createType52($result);
+        return $$createType60($result);
     });
 }
 
@@ -795,7 +865,7 @@ export function RDPDialError(tunnelID: string, target: $models.ForwardTarget): $
  */
 export function ReadClipboard(includeImage: boolean): $CancellablePromise<$models.ClipboardContent> {
     return $Call.ByID(3110812313, includeImage).then(($result: any) => {
-        return $$createType53($result);
+        return $$createType61($result);
     });
 }
 
@@ -882,7 +952,7 @@ export function SFTPDownloadDir(sessionID: string, remotePath: string): $Cancell
  */
 export function SFTPListDir(sessionID: string, remotePath: string): $CancellablePromise<ssh$0.FileEntry[]> {
     return $Call.ByID(3485056463, sessionID, remotePath).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType63($result);
     });
 }
 
@@ -899,7 +969,7 @@ export function SFTPMkdir(sessionID: string, remotePath: string): $CancellablePr
  */
 export function SFTPPickUploadFiles(sessionID: string, remoteDir: string): $CancellablePromise<$models.SFTPUploadPick | null> {
     return $Call.ByID(4245866255, sessionID, remoteDir).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType65($result);
     });
 }
 
@@ -911,7 +981,7 @@ export function SFTPPickUploadFiles(sessionID: string, remoteDir: string): $Canc
  */
 export function SFTPReadText(sessionID: string, remotePath: string, force: boolean): $CancellablePromise<ssh$0.TextFileResult | null> {
     return $Call.ByID(1763411251, sessionID, remotePath, force).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType67($result);
     });
 }
 
@@ -938,7 +1008,7 @@ export function SFTPUploadFiles(sessionID: string, paths: string[], remoteDir: s
  */
 export function SFTPWriteText(sessionID: string, remotePath: string, content: string, expectModTimeMs: number): $CancellablePromise<$models.SFTPWriteResult | null> {
     return $Call.ByID(1931182056, sessionID, remotePath, content, expectModTimeMs).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType69($result);
     });
 }
 
@@ -947,7 +1017,7 @@ export function SFTPWriteText(sessionID: string, remotePath: string, content: st
  */
 export function SaveCredential(input: $models.CredentialInput): $CancellablePromise<$models.CredentialView> {
     return $Call.ByID(3204725985, input).then(($result: any) => {
-        return $$createType42($result);
+        return $$createType50($result);
     });
 }
 
@@ -1013,6 +1083,27 @@ export function SetCloseToTray(enabled: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetMCPAskFirst turns a tool's consent window on or off.
+ */
+export function SetMCPAskFirst(name: string, ask: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2684251708, name, ask);
+}
+
+/**
+ * SetMCPLevel sets the app's MCP level.
+ */
+export function SetMCPLevel(level: string): $CancellablePromise<void> {
+    return $Call.ByID(3555263921, level);
+}
+
+/**
+ * SetMCPToolsEnabled turns tools on or off, by name.
+ */
+export function SetMCPToolsEnabled(names: string[], enabled: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3141027737, names, enabled);
+}
+
+/**
  * SetMainTab remembers the main window's tab.
  */
 export function SetMainTab(tab: string): $CancellablePromise<void> {
@@ -1055,6 +1146,22 @@ export function SetUpdateChannel(value: string): $CancellablePromise<void> {
  */
 export function SetVNCFullColor(tunnelID: string, target: $models.ForwardTarget, full: boolean): $CancellablePromise<void> {
     return $Call.ByID(267061344, tunnelID, target, full);
+}
+
+/**
+ * StartCommand runs a command in a Command window and returns its run ID. Its
+ * output arrives as command:output events and its end as command:done.
+ * timeoutSeconds of 0 means the default; the most is ten minutes.
+ */
+export function StartCommand(tunnelID: string, command: string, timeoutSeconds: number): $CancellablePromise<string> {
+    return $Call.ByID(2038830852, tunnelID, command, timeoutSeconds);
+}
+
+/**
+ * StopCommand stops a running command. It reports whether one was running.
+ */
+export function StopCommand(runID: string): $CancellablePromise<boolean> {
+    return $Call.ByID(3229703226, runID);
 }
 
 /**
@@ -1143,54 +1250,62 @@ const $$createType7 = $Create.Array($$createType6);
 const $$createType8 = $Create.Array($Create.Any);
 const $$createType9 = $models.ConnectionTool.createFrom;
 const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = $models.Diagnostics.createFrom;
-const $$createType12 = sysstats$0.DiskMount.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = sysstats$0.DockerContainerDetails.createFrom;
-const $$createType15 = $models.EffectiveSettings.createFrom;
-const $$createType16 = $Create.Map($Create.Any, $$createType15);
-const $$createType17 = config$0.ConfigFileInfo.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = $models.HostKeyPrompt.createFrom;
-const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = $models.PortlessFallbackStatus.createFrom;
-const $$createType22 = $Create.Nullable($$createType21);
-const $$createType23 = $models.PortlessServiceStatus.createFrom;
-const $$createType24 = sysstats$0.ProcessStats.createFrom;
-const $$createType25 = $models.RDPSavedLogin.createFrom;
-const $$createType26 = $Create.Array($$createType3);
-const $$createType27 = $models.SSHHostKey.createFrom;
-const $$createType28 = $Create.Array($$createType27);
-const $$createType29 = sysstats$0.Capabilities.createFrom;
-const $$createType30 = $Create.Map($Create.Any, $$createType29);
-const $$createType31 = sysstats$0.ServerStats.createFrom;
-const $$createType32 = windows$0.Window.createFrom;
-const $$createType33 = config$0.LogEntry.createFrom;
-const $$createType34 = $Create.Array($$createType33);
-const $$createType35 = prefs$0.TunnelSettings.createFrom;
-const $$createType36 = ssh$0.StatusEvent.createFrom;
-const $$createType37 = $Create.Map($Create.Any, $$createType36);
-const $$createType38 = config$0.TunnelConfig.createFrom;
-const $$createType39 = $Create.Array($$createType38);
-const $$createType40 = $models.VNCSavedLogin.createFrom;
-const $$createType41 = $models.RemoteDesktopImport.createFrom;
-const $$createType42 = $models.CredentialView.createFrom;
-const $$createType43 = $Create.Array($$createType42);
-const $$createType44 = sysstats$0.DockerContainer.createFrom;
-const $$createType45 = $Create.Array($$createType44);
-const $$createType46 = $models.SFTPOpenResult.createFrom;
-const $$createType47 = $Create.Nullable($$createType46);
-const $$createType48 = $models.RDPSession.createFrom;
-const $$createType49 = $Create.Nullable($$createType48);
-const $$createType50 = $models.ToolOpenResult.createFrom;
-const $$createType51 = $models.VNCConnection.createFrom;
-const $$createType52 = $Create.Nullable($$createType51);
-const $$createType53 = $models.ClipboardContent.createFrom;
-const $$createType54 = ssh$0.FileEntry.createFrom;
-const $$createType55 = $Create.Array($$createType54);
-const $$createType56 = $models.SFTPUploadPick.createFrom;
+const $$createType11 = $models.ConsentRequest.createFrom;
+const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = $Create.Array($$createType11);
+const $$createType14 = $models.Diagnostics.createFrom;
+const $$createType15 = sysstats$0.DiskMount.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = sysstats$0.DockerContainerDetails.createFrom;
+const $$createType18 = $models.EffectiveSettings.createFrom;
+const $$createType19 = $Create.Map($Create.Any, $$createType18);
+const $$createType20 = config$0.ConfigFileInfo.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = $models.MCPClient.createFrom;
+const $$createType23 = $Create.Array($$createType22);
+const $$createType24 = $models.mcpLogEntry.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = $models.MCPSettingsView.createFrom;
+const $$createType27 = $models.HostKeyPrompt.createFrom;
+const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = $models.PortlessFallbackStatus.createFrom;
+const $$createType30 = $Create.Nullable($$createType29);
+const $$createType31 = $models.PortlessServiceStatus.createFrom;
+const $$createType32 = sysstats$0.ProcessStats.createFrom;
+const $$createType33 = $models.RDPSavedLogin.createFrom;
+const $$createType34 = $Create.Array($$createType3);
+const $$createType35 = $models.SSHHostKey.createFrom;
+const $$createType36 = $Create.Array($$createType35);
+const $$createType37 = sysstats$0.Capabilities.createFrom;
+const $$createType38 = $Create.Map($Create.Any, $$createType37);
+const $$createType39 = sysstats$0.ServerStats.createFrom;
+const $$createType40 = windows$0.Window.createFrom;
+const $$createType41 = config$0.LogEntry.createFrom;
+const $$createType42 = $Create.Array($$createType41);
+const $$createType43 = prefs$0.TunnelSettings.createFrom;
+const $$createType44 = ssh$0.StatusEvent.createFrom;
+const $$createType45 = $Create.Map($Create.Any, $$createType44);
+const $$createType46 = config$0.TunnelConfig.createFrom;
+const $$createType47 = $Create.Array($$createType46);
+const $$createType48 = $models.VNCSavedLogin.createFrom;
+const $$createType49 = $models.RemoteDesktopImport.createFrom;
+const $$createType50 = $models.CredentialView.createFrom;
+const $$createType51 = $Create.Array($$createType50);
+const $$createType52 = sysstats$0.DockerContainer.createFrom;
+const $$createType53 = $Create.Array($$createType52);
+const $$createType54 = $models.SFTPOpenResult.createFrom;
+const $$createType55 = $Create.Nullable($$createType54);
+const $$createType56 = $models.RDPSession.createFrom;
 const $$createType57 = $Create.Nullable($$createType56);
-const $$createType58 = ssh$0.TextFileResult.createFrom;
-const $$createType59 = $Create.Nullable($$createType58);
-const $$createType60 = $models.SFTPWriteResult.createFrom;
-const $$createType61 = $Create.Nullable($$createType60);
+const $$createType58 = $models.ToolOpenResult.createFrom;
+const $$createType59 = $models.VNCConnection.createFrom;
+const $$createType60 = $Create.Nullable($$createType59);
+const $$createType61 = $models.ClipboardContent.createFrom;
+const $$createType62 = ssh$0.FileEntry.createFrom;
+const $$createType63 = $Create.Array($$createType62);
+const $$createType64 = $models.SFTPUploadPick.createFrom;
+const $$createType65 = $Create.Nullable($$createType64);
+const $$createType66 = ssh$0.TextFileResult.createFrom;
+const $$createType67 = $Create.Nullable($$createType66);
+const $$createType68 = $models.SFTPWriteResult.createFrom;
+const $$createType69 = $Create.Nullable($$createType68);

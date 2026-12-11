@@ -23,11 +23,13 @@
   export let pinned = tunnel?.pinned ?? false;
 
   const dispatch = createEventDispatcher<{ close: void }>();
+  const DESCRIPTION_MAX = 500;
 
   let name = tunnel?.name ?? "";
   let host = tunnel?.host ?? "";
   let port = tunnel?.port ?? 22;
   let group = tunnel?.group ?? initialGroup;
+  let description = tunnel?.description ?? "";
   let autoConnect = tunnel?.autoConnect ?? false;
   let resolveForwardsLocally = tunnel?.resolveForwardsLocally ?? false;
   let tunnelColor = tunnel?.color ?? "";
@@ -274,6 +276,7 @@
       proxyJump: proxyJump.trim() || undefined,
       color: tunnelColor || undefined,
       group: group.trim(),
+      description: description.trim() || undefined,
       autoConnect,
       pinned: tunnel ? pinned : undefined,
       rdpPort: rdpPortValue || undefined,
@@ -364,6 +367,20 @@
           <label class="field-label">group</label>
           <Combobox bind:value={group} options={existingGroups} placeholder="Choose or type a group" testid="group-input" />
         </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="tunnel-description">description</label>
+        <textarea
+          id="tunnel-description"
+          bind:value={description}
+          class="field-input description-input"
+          rows="3"
+          maxlength={DESCRIPTION_MAX}
+          placeholder="What this host is for, who owns it, anything worth knowing"
+          data-testid="description-input"
+        ></textarea>
+        <p class="hint">{description.length}/{DESCRIPTION_MAX} characters. The first line shows in the list; agents connected over MCP can read it.</p>
       </div>
 
       <div class="field">
@@ -776,6 +793,7 @@
   }
   .field-input:focus { border-color: var(--accent); }
   .field-input.mono { font-size: 11.5px; }
+  .description-input { resize: vertical; min-height: 54px; line-height: 1.4; }
 
   .color-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .color-swatch {

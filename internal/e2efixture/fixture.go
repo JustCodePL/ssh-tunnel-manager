@@ -18,8 +18,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
@@ -220,6 +222,9 @@ func (s *Server) session(newChannel ssh.NewChannel) {
 			var payload struct{ Command string }
 			_ = ssh.Unmarshal(req.Payload, &payload)
 			_ = req.Reply(true, nil)
+			if runScripted(channel, requests, payload.Command) {
+				return
+			}
 			output, status := s.respond(payload.Command)
 			s.mu.Lock()
 			output = s.banner + output
@@ -248,6 +253,76 @@ func (s *Server) session(newChannel ssh.NewChannel) {
 			}
 		}
 	}
+}
+
+// runScripted runs the commands the Command window and the MCP tests use:
+// echo, output on stderr, a large output, a sudo that needs a password, and
+// a sleep that ends early on a signal or when the client closes the channel.
+// It reports whether it knew the command.
+func runScripted(channel ssh.Channel, requests <-chan *ssh.Request, command string) bool {
+	exit := func(status uint32) {
+		_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{status}))
+	}
+	fields := strings.Fields(command)
+	if len(fields) == 0 {
+		return false
+	}
+	switch fields[0] {
+	case "echo":
+		_, _ = io.WriteString(channel, strings.Join(fields[1:], " ")+"\n")
+		exit(0)
+	case "fixture-stderr":
+		_, _ = io.WriteString(channel, "out\n")
+		_, _ = io.WriteString(channel.Stderr(), strings.Join(fields[1:], " ")+"\n")
+		exit(3)
+	case "fixture-big":
+		n, _ := strconv.Atoi(strings.Join(fields[1:], ""))
+		chunk := []byte(strings.Repeat("0123456789abcdef", 4096))
+		for n > 0 {
+			size := min(n, len(chunk))
+			if _, err := channel.Write(chunk[:size]); err != nil {
+				return true
+			}
+			n -= size
+		}
+		exit(0)
+	case "sudo":
+		_, _ = io.WriteString(channel.Stderr(), "sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper\n")
+		exit(1)
+	case "sleep":
+		seconds, _ := strconv.Atoi(strings.Join(fields[1:], ""))
+		_, _ = io.WriteString(channel, "sleeping\n")
+		signalled := make(chan struct{})
+		gone := make(chan struct{})
+		go func() {
+			defer close(gone)
+			for req := range requests {
+				if req.Type == "signal" {
+					close(signalled)
+					_, _ = channel.SendRequest("exit-signal", false, ssh.Marshal(struct {
+						Signal     string
+						CoreDumped bool
+						Error      string
+						Lang       string
+					}{Signal: "TERM"}))
+					return
+				}
+				if req.WantReply {
+					_ = req.Reply(false, nil)
+				}
+			}
+		}()
+		select {
+		case <-signalled:
+		case <-gone:
+			// The client closed the channel without a signal.
+		case <-time.After(time.Duration(seconds) * time.Second):
+			exit(0)
+		}
+	default:
+		return false
+	}
+	return true
 }
 
 // runShell is a line-based shell that echoes its input.

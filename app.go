@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -68,6 +69,18 @@ type App struct {
 	userOn      map[string]bool
 	toolOpening map[string]int
 	releasing   map[string]int
+	// agentHeld holds, per tunnel, the MCP sessions that keep its connection
+	// and when each used it last; agentOpened marks connections an agent
+	// opened or shared, which close when no agent, tool or user needs them.
+	agentHeld   map[string]map[string]time.Time
+	agentOpened map[string]bool
+	// updating marks tunnels UpdateTunnel is reconnecting; agents wait.
+	updating map[string]chan struct{}
+
+	// MCP: the server, its log, and the consent windows.
+	mcp     mcpServer
+	mcpLog  mcpAudit
+	consent consentQueue
 
 	credentialsMu sync.Mutex
 
@@ -94,6 +107,9 @@ type App struct {
 	updateGeneration uint64
 	pendingUpdate    *updater.UpdateInfo
 	updateChecker    func(context.Context, string, string, updater.Channel) (*updater.UpdateInfo, error)
+
+	// Commands running in Command windows.
+	commands commandRuns
 
 	// Per-tunnel log buffer (ring buffer, max 300 entries per tunnel)
 	logMu  sync.Mutex
@@ -181,6 +197,12 @@ func NewApp(store *config.Store, prefsStore *prefs.Store, startHidden bool) *App
 		userOn:        make(map[string]bool),
 		toolOpening:   make(map[string]int),
 		releasing:     make(map[string]int),
+		commands:      commandRuns{cancel: make(map[string]context.CancelFunc)},
+		agentHeld:     make(map[string]map[string]time.Time),
+		agentOpened:   make(map[string]bool),
+		updating:      make(map[string]chan struct{}),
+		mcp:           mcpServer{sessions: make(map[string]*mcpSessionState), allowed: make(map[mcpAllowance]bool)},
+		consent:       consentQueue{pending: make(map[string]*pendingConsent)},
 		dnsRegistry:   registry,
 		dnsServer:     dns.NewServer(registry),
 		connectSharedDNS: func() (sharedPortlessRegistry, error) {
@@ -304,6 +326,10 @@ func (a *App) startup(ctx context.Context) {
 	}
 
 	go a.autoConnectTunnels()
+	a.mcpLog.mu.Lock()
+	a.mcpLog.path = mcpLogFilePath()
+	a.mcpLog.mu.Unlock()
+	a.startMCP()
 
 	go func() {
 		info, err := a.checkForUpdate(ctx)
@@ -338,6 +364,8 @@ func (a *App) autoConnectTunnels() {
 
 func (a *App) shutdown() {
 	slog.Info("shutting down, disconnecting all tunnels")
+	a.stopMCP()
+	a.closeConsents()
 	a.saveWindowSize()
 	a.tray.Stop()
 	a.closeHostKeyPrompts()
@@ -407,6 +435,10 @@ func (a *App) AddTunnel(t config.TunnelConfig) error {
 	if err := validateForwardProtocols(t.PortForwards); err != nil {
 		return err
 	}
+	if err := config.ValidateDescription(t.Description); err != nil {
+		return err
+	}
+	t.Description = sshconfig.NormalizeDescription(t.Description)
 	t.ID = t.Name
 	if err := a.store.AddTunnel(t); err != nil {
 		return err
@@ -433,9 +465,35 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 	if err := validateForwardProtocols(t.PortForwards); err != nil {
 		return err
 	}
+	if err := config.ValidateDescription(t.Description); err != nil {
+		return err
+	}
+	t.Description = sshconfig.NormalizeDescription(t.Description)
+	if before, ok := a.store.GetTunnel(t.ID); ok && t.Name == t.ID && onlyMetadataChanged(before, t) {
+		// The description, group, colour, pin and auto-connect do not touch
+		// the connection, so an open one stays as it is.
+		if err := a.store.UpdateTunnel(t); err != nil {
+			return err
+		}
+		a.tray.RefreshMenu()
+		a.emitTunnelsChanged()
+		return nil
+	}
+	// What the user allowed an agent "for this session" was for the old
+	// server and name.
+	if before, ok := a.store.GetTunnel(t.ID); !ok || t.Name != t.ID || connectionChanges(before, t) != "" {
+		a.clearMCPAllowancesFor(t.ID, t.Name)
+	}
+	endUpdate := a.beginTunnelUpdate(t.ID, t.Name)
+	defer endUpdate()
 	wasActive := a.isTunnelActive(t.ID)
 	toolHeld := a.isToolHeld(t.ID)
-	slog.Info("UpdateTunnel", "id", t.ID, "wasActive", wasActive, "toolHeld", toolHeld)
+	// Agents keep the connection they opened, under a new name too.
+	var agentHolds map[string]time.Time
+	if wasActive {
+		agentHolds = a.takeAgentHolds(t.ID)
+	}
+	slog.Info("UpdateTunnel", "id", t.ID, "wasActive", wasActive, "toolHeld", toolHeld, "agentHeld", len(agentHolds) > 0)
 	if wasActive {
 		slog.Info("UpdateTunnel: disconnecting before save", "id", t.ID)
 		_ = a.manager.DisconnectAndWait(t.ID)
@@ -444,6 +502,7 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 
 	if err := a.store.UpdateTunnel(t); err != nil {
 		if wasActive {
+			a.restoreAgentHolds(t.ID, agentHolds)
 			// Best-effort restore on save failure
 			if cfg, ok := a.store.GetTunnel(t.ID); ok {
 				if err := a.manager.Connect(cfg); err != nil {
@@ -465,11 +524,16 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 		newID := t.Name // store.UpdateTunnel sets ID = Name on rename
 		slog.Info("UpdateTunnel: reconnecting", "id", newID)
 		connect := a.ConnectTunnel
+		if len(agentHolds) > 0 {
+			a.restoreAgentHolds(newID, agentHolds)
+			connect = a.connectTunnel
+			defer a.emitOwnership(newID)
+		}
 		if toolHeld {
 			// The tools keep the connection they opened, under the new name too,
 			// unless the disconnect closed them (After disconnect: Close).
 			a.claimFromTools(t.ID)
-			if len(a.connectionTabs(newID)) == 0 {
+			if len(a.connectionTabs(newID)) == 0 && len(agentHolds) == 0 {
 				slog.Info("UpdateTunnel: no tool uses the connection any more", "id", newID)
 				return nil
 			}
@@ -483,6 +547,18 @@ func (a *App) UpdateTunnel(t config.TunnelConfig) error {
 		slog.Info("UpdateTunnel: reconnect initiated", "id", newID)
 	}
 	return nil
+}
+
+// onlyMetadataChanged reports an edit that changes nothing the connection
+// uses: only the description, group, colour, pin or auto-connect.
+func onlyMetadataChanged(before, after config.TunnelConfig) bool {
+	before.Description, before.Group, before.Color, before.Pinned, before.AutoConnect = "", "", "", false, false
+	after.Description, after.Group, after.Color, after.Pinned, after.AutoConnect = "", "", "", false, false
+	before.SourceFileLabel, after.SourceFileLabel = "", ""
+	if len(before.PortForwards) == 0 && len(after.PortForwards) == 0 {
+		before.PortForwards, after.PortForwards = nil, nil
+	}
+	return reflect.DeepEqual(before, after)
 }
 
 func (a *App) isTunnelActive(id string) bool {
@@ -500,6 +576,7 @@ func (a *App) isTunnelActive(id string) bool {
 
 // DeleteTunnel removes a tunnel by ID. Disconnects it first if running.
 func (a *App) DeleteTunnel(id string) error {
+	a.clearMCPAllowancesFor(id)
 	a.forgetOwner(id)
 	_ = a.manager.Disconnect(id) // ignore error if not connected
 	deleted, _ := a.store.GetTunnel(id)
@@ -531,10 +608,10 @@ func (a *App) SetTunnelPinned(id string, pinned bool) error {
 // ConnectTunnel turns a tunnel on for the user. A connection that tools opened
 // becomes the user's and stays open after the tools close.
 func (a *App) ConnectTunnel(id string) error {
-	held, wasOn := a.claimForUser(id)
+	prior := a.claimForUser(id)
 	if a.isTunnelActive(id) {
 		// Already on, or reconnecting: a second loop would orphan the first.
-		if held {
+		if prior.held() {
 			a.appendTunnelLog(id, "info", "Turned on: the connection stays open after its tools close")
 			a.emitOwnership(id)
 		}
@@ -542,14 +619,7 @@ func (a *App) ConnectTunnel(id string) error {
 	}
 	if err := a.connectTunnel(id); err != nil {
 		// Nothing changed hands: whoever owned the failed connection still does.
-		a.holdMu.Lock()
-		if held {
-			a.toolHeld[id] = true
-		}
-		if !wasOn {
-			delete(a.userOn, id)
-		}
-		a.holdMu.Unlock()
+		a.restoreOwner(id, prior)
 		return err
 	}
 	return nil
@@ -1587,34 +1657,44 @@ func (a *App) ExportTunnels(path string, ids []string) error {
 	for _, id := range ids {
 		idSet[id] = true
 	}
-
-	tunnels := a.store.GetTunnels()
-	var blocks []string
-	for _, t := range tunnels {
-		if !idSet[t.ID] {
-			continue
+	var tunnels []config.TunnelConfig
+	for _, t := range a.store.GetTunnels() {
+		if idSet[t.ID] {
+			tunnels = append(tunnels, t)
 		}
-		blocks = append(blocks, sshconfig.RenderHostBlock(tunnelToEntry(t)))
 	}
-	var desktops []sshconfig.RemoteDesktopEntry
+	var desktops []config.RemoteDesktop
 	for _, d := range a.store.GetRemoteDesktops() {
 		if idSet[d.ID] {
-			desktops = append(desktops, config.ToDesktopEntry(d))
+			desktops = append(desktops, d)
 		}
 	}
-
-	content := strings.Join(blocks, "\n")
-	if len(desktops) > 0 {
-		lines := sshconfig.ReplaceRemoteDesktopsSection(strings.Split(strings.TrimRight(content, "\n"), "\n"), desktops)
-		if len(blocks) == 0 {
-			lines = sshconfig.RenderRemoteDesktopsSection(desktops)
-		}
-		content = strings.Join(lines, "\n") + "\n"
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(exportContent(tunnels, desktops)), 0o644); err != nil {
 		return fmt.Errorf("writing export file: %w", err)
 	}
 	return nil
+}
+
+// exportContent renders tunnels as Host blocks and remote desktops as the
+// remote desktops section, as an exported SSH config file has them.
+func exportContent(tunnels []config.TunnelConfig, desktops []config.RemoteDesktop) string {
+	var blocks []string
+	for _, t := range tunnels {
+		blocks = append(blocks, sshconfig.RenderHostBlock(tunnelToEntry(t)))
+	}
+	content := strings.Join(blocks, "\n")
+	if len(desktops) > 0 {
+		entries := make([]sshconfig.RemoteDesktopEntry, 0, len(desktops))
+		for _, d := range desktops {
+			entries = append(entries, config.ToDesktopEntry(d))
+		}
+		lines := sshconfig.ReplaceRemoteDesktopsSection(strings.Split(strings.TrimRight(content, "\n"), "\n"), entries)
+		if len(blocks) == 0 {
+			lines = sshconfig.RenderRemoteDesktopsSection(entries)
+		}
+		content = strings.Join(lines, "\n") + "\n"
+	}
+	return content
 }
 
 func entryToTunnel(e sshconfig.HostEntry) config.TunnelConfig {
@@ -1634,20 +1714,23 @@ func entryToTunnel(e sshconfig.HostEntry) config.TunnelConfig {
 		RDPPort:                e.RDPPort,
 		PortlessSuffix:         e.PortlessSuffix,
 		ResolveForwardsLocally: e.ResolveForwardsLocally,
+		Description:            e.Description,
 		SourceFile:             e.SourceFile,
 		SourceFileLabel:        sshconfig.CollapseTildePath(e.SourceFile),
 	}
 	for _, pf := range e.PortForwards {
 		t.PortForwards = append(t.PortForwards, config.PortForward{
-			LocalPort:   pf.LocalPort,
-			RemoteHost:  pf.RemoteHost,
-			RemotePort:  pf.RemotePort,
-			Description: pf.Description,
-			Portless:    pf.Portless,
-			Domain:      pf.Domain,
-			ExposePort:  pf.ExposePort,
-			Protocol:    pf.Protocol,
-			SSHUser:     pf.SSHUser,
+			LocalPort:    pf.LocalPort,
+			RemoteHost:   pf.RemoteHost,
+			RemotePort:   pf.RemotePort,
+			Description:  pf.Description,
+			Portless:     pf.Portless,
+			Domain:       pf.Domain,
+			ExposePort:   pf.ExposePort,
+			Protocol:     pf.Protocol,
+			SSHUser:      pf.SSHUser,
+			HostHeader:   pf.HostHeader,
+			HostHeaderOn: pf.HostHeaderOn,
 		})
 	}
 	return t
@@ -1669,19 +1752,22 @@ func tunnelToEntry(t config.TunnelConfig) sshconfig.HostEntry {
 		RDPPort:                t.RDPPort,
 		PortlessSuffix:         t.PortlessSuffix,
 		ResolveForwardsLocally: t.ResolveForwardsLocally,
+		Description:            t.Description,
 		SourceFile:             t.SourceFile,
 	}
 	for _, pf := range t.PortForwards {
 		e.PortForwards = append(e.PortForwards, sshconfig.PortForwardEntry{
-			LocalPort:   pf.LocalPort,
-			RemoteHost:  pf.RemoteHost,
-			RemotePort:  pf.RemotePort,
-			Description: pf.Description,
-			Portless:    pf.Portless,
-			Domain:      pf.Domain,
-			ExposePort:  pf.ExposePort,
-			Protocol:    pf.Protocol,
-			SSHUser:     pf.SSHUser,
+			LocalPort:    pf.LocalPort,
+			RemoteHost:   pf.RemoteHost,
+			RemotePort:   pf.RemotePort,
+			Description:  pf.Description,
+			Portless:     pf.Portless,
+			Domain:       pf.Domain,
+			ExposePort:   pf.ExposePort,
+			Protocol:     pf.Protocol,
+			SSHUser:      pf.SSHUser,
+			HostHeader:   pf.HostHeader,
+			HostHeaderOn: pf.HostHeaderOn,
 		})
 	}
 	return e

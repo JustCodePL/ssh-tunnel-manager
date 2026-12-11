@@ -100,6 +100,12 @@ func cleanRemoteDesktop(d config.RemoteDesktop) (config.RemoteDesktop, error) {
 	// An IPv6 address may come in brackets, as in a URL.
 	d.Address = strings.TrimSuffix(strings.TrimPrefix(d.Address, "["), "]")
 	d.Group = strings.TrimSpace(d.Group)
+	// The description is checked here, on the user's edits, and not when the
+	// file is read: a long one written by hand must not hide the desktop.
+	if err := config.ValidateDescription(d.Description); err != nil {
+		return d, err
+	}
+	d.Description = sshconfig.NormalizeDescription(d.Description)
 	if d.Port == 0 {
 		d.Port = sshconfig.DefaultRemoteDesktopPort(d.Protocol)
 	}
@@ -135,6 +141,9 @@ func (a *App) UpdateRemoteDesktop(oldName string, d config.RemoteDesktop) error 
 		return err
 	}
 	oldID, newID := config.RemoteDesktopID(oldName), config.RemoteDesktopID(d.Name)
+	if before.Address != d.Address || before.Port != d.Port || oldID != newID {
+		a.clearMCPAllowancesFor(oldID, newID)
+	}
 	if before.Address != d.Address {
 		// The consent was given for the old address.
 		a.setVNCPublicConsent(oldID, false)
@@ -162,6 +171,7 @@ func (a *App) DeleteRemoteDesktop(name string) error {
 	if err := a.store.DeleteRemoteDesktop(name); err != nil {
 		return err
 	}
+	a.clearMCPAllowancesFor(id)
 	for _, ref := range a.windowReg.TabsOfTunnel(id) {
 		a.CloseTab(ref.WindowName, ref.TabID)
 	}

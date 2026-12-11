@@ -25,6 +25,16 @@ const (
 // GenerateIcon creates a tray icon PNG with a solid colored circle on a
 // transparent background. Simple and reliable across all platforms.
 func GenerateIcon(sc StatusColor, badge int) []byte {
+	return generateIcon(sc, false)
+}
+
+// GenerateAgentIcon is GenerateIcon with a violet mark in the top-right
+// corner, shown while agents are connected over MCP.
+func GenerateAgentIcon(sc StatusColor) []byte {
+	return generateIcon(sc, true)
+}
+
+func generateIcon(sc StatusColor, agents bool) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, iconSize, iconSize))
 
 	// Main circle color
@@ -42,6 +52,11 @@ func GenerateIcon(sc StatusColor, badge int) []byte {
 	cx, cy := float64(iconSize)/2, float64(iconSize)/2
 	radius := float64(iconSize)/2 - 2
 	drawSolidCircle(img, cx, cy, radius, base)
+	if agents {
+		mark := float64(iconSize) / 4
+		drawSolidCircle(img, float64(iconSize)-mark, mark, mark, color.RGBA{R: 30, G: 30, B: 36, A: 255})
+		drawSolidCircle(img, float64(iconSize)-mark, mark, mark-1.5, color.RGBA{R: 167, G: 139, B: 250, A: 255}) // violet-400
+	}
 
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, img)

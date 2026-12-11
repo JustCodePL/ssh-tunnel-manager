@@ -157,7 +157,7 @@ func (s *Store) loadRemoteDesktops() error {
 func toDesktopEntry(d RemoteDesktop) sshconfig.RemoteDesktopEntry {
 	return sshconfig.RemoteDesktopEntry{
 		Name: d.Name, Address: d.Address, Port: d.Port, Protocol: d.Protocol,
-		Group: d.Group, Color: d.Color, Pinned: d.Pinned, SourceFile: d.SourceFile,
+		Group: d.Group, Color: d.Color, Pinned: d.Pinned, Description: d.Description, SourceFile: d.SourceFile,
 	}
 }
 
@@ -170,7 +170,7 @@ func FromDesktopEntry(e sshconfig.RemoteDesktopEntry) RemoteDesktop {
 	address := strings.TrimSuffix(strings.TrimPrefix(e.Address, "["), "]")
 	return normalizeDesktop(RemoteDesktop{
 		Name: e.Name, Address: address, Port: e.Port, Protocol: e.Protocol,
-		Group: e.Group, Color: e.Color, Pinned: e.Pinned, SourceFile: e.SourceFile,
+		Group: e.Group, Color: e.Color, Pinned: e.Pinned, Description: e.Description, SourceFile: e.SourceFile,
 	})
 }
 

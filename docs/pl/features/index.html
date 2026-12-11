@@ -89,8 +89,10 @@
           <li><a href="#resources">Użycie CPU, RAM i dysku</a></li>
           <li><a href="#docker">Kontenery Docker na serwerze</a></li>
           <li><a href="#terminal-files">Terminal i pliki serwera</a></li>
+          <li><a href="#command">Uruchomienie polecenia</a></li>
           <li><a href="#logs-htop">Logi i procesy</a></li>
           <li><a href="#portless">Portless: dostęp po nazwie</a></li>
+          <li><a href="#mcp">Agenci AI przez MCP</a></li>
           <li><a href="#auth">Metody uwierzytelniania</a></li>
           <li><a href="#updates">Aktualizacje z GitHub Releases</a></li>
           </ol>
@@ -101,12 +103,14 @@
           <div class="feature-detail-copy">
             <span class="feature-number">01</span>
             <h3 id="ssh-config-title">Konfiguracja w ~/.ssh/config</h3>
-            <p>Tunele są zapisywane jako standardowe bloki <code>Host</code>, a metadane aplikacji trafiają do komentarzy, więc <code>ssh</code> i <code>git</code> widzą te same wpisy. Hosty, które już są w <code>~/.ssh/config</code>, wczytują się przy pierwszym uruchomieniu, a import i eksport do dowolnego pliku konfiguracji SSH są wbudowane.</p>
+            <p>Tunele są zapisywane jako standardowe bloki <code>Host</code>, a metadane aplikacji trafiają do komentarzy, więc <code>ssh</code> i <code>git</code> widzą te same wpisy. Hosty, które już są w <code>~/.ssh/config</code>, wczytują się przy pierwszym uruchomieniu, a import i eksport do dowolnego pliku konfiguracji SSH są wbudowane. Opis tunelu, do 500 znaków w kilku liniach, jest zapisywany jako linie <code># stm:description=</code>: wiersz pokazuje jego pierwszą linię, przygaszoną, a podpowiedź i ustawienia tunelu całość. Zdalne pulpity też mają opis.</p>
           </div>
           <figure class="feature-detail-shots">
             <pre class="feature-code" aria-label="Przykładowe wpisy ~/.ssh/config zapisane przez aplikację"><code># stm:group=production
 # stm:color=#e5534b
 # stm:pinned=true
+# stm:description=Public API, EU region
+# stm:description=Deploys from main at 09:00
 Host production-api
     HostName 10.0.4.21
     User deploy
@@ -275,9 +279,23 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
             <img src="../../assets/screenshots/files-sftp.png" alt="Przeglądarka plików SFTP: katalogi, rozmiary, wysyłanie, nowy katalog, edycja, pobieranie, zmiana nazwy i usuwanie" width="960" height="520" loading="lazy" />
           </figure>
         </section>
-        <section class="feature-detail" id="logs-htop" aria-labelledby="logs-htop-title">
+        <section class="feature-detail" id="command" aria-labelledby="command-title">
           <div class="feature-detail-copy">
             <span class="feature-number">16</span>
+            <h3 id="command-title">Uruchomienie polecenia</h3>
+            <p>Przycisk Command obok Files i Disk otwiera okno, które uruchamia jedno polecenie na hoście, bez terminala. Wynik pojawia się na bieżąco, stderr w osobnym kolorze, a po zakończeniu okno pokazuje kod wyjścia albo sygnał. Stop przerywa polecenie, które jeszcze działa, a limit czasu od 1 do 10 minut kończy takie, które się zawiesiło. Okno trzyma mniej więcej ostatnie 256 KB wyniku; w rezultacie zostaje początek i koniec każdego strumienia, po 128 KB, z informacją, ile pominięto. Polecenie nie dostaje wejścia, więc takie, które pyta o hasło, kończy się błędem: okno podpowiada <code>sudo -n</code> albo Terminal. Stop wysyła poleceniu SIGTERM i po 2 sekundach zamyka sesję; niektóre serwery SSH nie przekazują sygnału. Gdy tunel jest wyłączony, okno łączy go dla swoich narzędzi.</p>
+          </div>
+          <figure class="feature-detail-shots">
+            <pre class="feature-code" aria-label="Polecenie uruchomione w oknie Command i jego wynik"><code>$ docker compose ps --format '{{.Name}} {{.Status}}'
+api-1  Up 3 days
+db-1   Up 3 days (healthy)
+
+Exit code 0 after 0.4 s</code></pre>
+          </figure>
+        </section>
+        <section class="feature-detail" id="logs-htop" aria-labelledby="logs-htop-title">
+          <div class="feature-detail-copy">
+            <span class="feature-number">17</span>
             <h3 id="logs-htop-title">Logi i procesy</h3>
             <p>Każdy tunel prowadzi log połączeń, rozłączeń, ponownych połączeń i ostrzeżeń, który możesz wyczyścić. Gdy na serwerze z Linuxem jest htop, przycisk htop otwiera własny monitor procesów aplikacji: obciążenie, czas działania, CPU na rdzeń, pamięć i tabelę procesów sortowaną po CPU, pamięci, nazwie lub PID. Monitor czyta linuksowy katalog <code>/proc</code>, więc na serwerach z macOS i innymi systemami przycisk się nie pokazuje, nawet gdy htop jest zainstalowany.</p>
           </div>
@@ -288,7 +306,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
         </section>
         <section class="feature-detail" id="portless" aria-labelledby="portless-title">
           <div class="feature-detail-copy">
-            <span class="feature-number">17</span>
+            <span class="feature-number">18</span>
             <h3 id="portless-title">Portless: dostęp po nazwie</h3>
             <p>Zaznacz portless przy przekierowaniu i wpisz nazwę; aplikacja dopisze <code>.ssh-local</code>, więc usługa będzie dostępna pod <code>nazwa.ssh-local</code> zamiast <code>127.0.0.1:port</code>. Na macOS 13+ raz zatwierdzasz podpisaną usługę systemową aplikacji; na Linuxie porty poniżej 1024 wymagają uprawnienia <code>CAP_NET_BIND_SERVICE</code>; Windows nie wymaga dodatkowych kroków. Tunel może też mieć własny sufiks: przy <code>dev</code> jego forwardy mają adres <code>nazwa.dev.ssh-local</code>.</p>
           </div>
@@ -296,9 +314,33 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
             <img src="../../assets/screenshots/portless-form.png" alt="Przekierowanie z zaznaczonym portless i nazwą billing w domenie .ssh-local" width="1200" height="242" loading="lazy" />
           </figure>
         </section>
+        <section class="feature-detail" id="mcp" aria-labelledby="mcp-title">
+          <div class="feature-detail-copy">
+            <span class="feature-number">19</span>
+            <h3 id="mcp-title">Agenci AI przez MCP</h3>
+            <p>Aplikacja jest serwerem MCP, więc agent taki jak Claude Code może pracować z twoimi tunelami. Settings → MCP pokazuje polecenie, które ją rejestruje, <code>claude mcp add stm -- "&lt;ścieżka do aplikacji&gt;" mcp</code>, i ten sam wpis jako JSON dla innych klientów. Agent rozmawia z działającą aplikacją przez gniazdo, które może otworzyć tylko twoje konto użytkownika (na Windows nazwany potok), a połączenia zostają w aplikacji. Gdy aplikacja nie działa, klient uruchamia ją w tle, tylko z ikoną w zasobniku. Żaden port sieciowy nie jest otwierany.</p>
+            <p>MCP jest wyłączone, dopóki go nie włączysz. Read only pozwala agentowi wyświetlić tunele z opisami, przekierowaniami i nazwami użytkowników przypisanych loginów, czytać pliki przez SFTP i pobierać je na ten komputer, widzieć CPU, RAM, dyski, procesy, kontenery Dockera i log tunelu oraz listę zdalnych pulpitów. Read only pozwala też wyeksportować konfigurację widocznych tuneli jako tekst SSH config. Read &amp; write pozwala dodatkowo włączać i wyłączać tunele, dodawać i edytować tunele i przekierowania, zsynchronizować aplikację z plikiem konfiguracji (dodać, zmienić i usunąć tunele, po oknie pokazującym całą zmianę), zapisywać, wysyłać, zmieniać nazwy i usuwać pliki, uruchamiać i zatrzymywać kontenery, zabijać procesy, uruchamiać polecenia i otwierać dla ciebie okno zdalnego pulpitu. Bypass to Read &amp; write bez okien zgody. Każdy tunel i zdalny pulpit może nadpisać poziom, a Off ukrywa go przed agentami. Każde narzędzie da się wyłączyć, a uruchamianie poleceń jest wyłączone, dopóki go nie włączysz, na każdym poziomie.</p>
+            <p>Zanim agent usunie tunel, przekierowanie albo plik, nadpisze plik, zabije proces, zatrzyma lub zrestartuje kontener, uruchomi polecenie, wyłączy tunel z otwartymi oknami albo skieruje tunel na inny serwer, port, użytkownika lub klucz, aplikacja pokazuje okno nad wszystkimi innymi, z całym poleceniem albo ścieżką: Allow, Allow for this session (do zamknięcia aplikacji) albo Deny. Bez odpowiedzi w ciągu 2 minut akcja zostaje odrzucona. Każde z tych narzędzi ma przełącznik Ask first.</p>
+            <p>Hasła, hasła do kluczy i klucze prywatne nigdy nie trafiają do agenta, a agent nie może zaakceptować nowego ani zmienionego klucza hosta: aplikacja pyta o to ciebie w głównym oknie. Tunel otwarty przez agenta ma w wierszu oznaczenie <em>for agent</em> i zamyka się, gdy sesja agenta się kończy albo po 30 minutach bez użycia, chyba że agent poprosi o pozostawienie go włączonego; tunel włączony przez ciebie zostaje twój. Odczyt i zapis pliku przenosi najwyżej 1 MB tekstu na wywołanie, a pobieranie i wysyłanie kopiuje pliki dowolnej wielkości między serwerem a tym komputerem. Wysyłanie odmawia kluczy prywatnych i <code>~/.ssh</code>, a pobieranie nie zapisuje w <code>~/.ssh</code>, w ukrytych plikach i folderach katalogu domowego, w <code>~/Library</code> ani w <code>AppData</code>. Zakładka MCP zapisuje ostatnie 1000 wywołań z klientem, narzędziem, tunelem i wynikiem, bez treści plików i wyników poleceń. Pełny log to <code>mcp.log</code> obok logu aplikacji, a każde wywołanie trafia też do logu tunelu. Zasobnik pokazuje, ilu agentów jest połączonych.</p>
+          </div>
+          <figure class="feature-detail-shots">
+            <pre class="feature-code" aria-label="Rejestracja aplikacji w Claude Code i ten sam wpis jako JSON"><code># Claude Code, macOS:
+claude mcp add stm -- "/Applications/SSH Tunnel Manager.app/Contents/MacOS/ssh-tunnel-manager" mcp
+
+# Inni klienci MCP:
+{
+  "mcpServers": {
+    "stm": {
+      "command": "/Applications/SSH Tunnel Manager.app/Contents/MacOS/ssh-tunnel-manager",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+          </figure>
+        </section>
         <section class="feature-detail" id="auth" aria-labelledby="auth-title">
           <div class="feature-detail-copy">
-            <span class="feature-number">18</span>
+            <span class="feature-number">20</span>
             <h3 id="auth-title">Metody uwierzytelniania</h3>
             <p>Pliki kluczy (RSA, ECDSA, Ed25519) z hasłem przechowywanym w systemowym pęku kluczy, działający <code>ssh-agent</code> albo domyślne klucze w <code>~/.ssh</code>. <code>IdentityAgent</code> z <code>~/.ssh/config</code> nie jest jeszcze odczytywany. Każde połączenie sprawdza klucz hosta serwera w <code>~/.ssh/known_hosts</code> i wśród kluczy zaakceptowanych w aplikacji. Nieznany serwer pokazuje odcisk klucza i łączy się dopiero po potwierdzeniu, a zmieniony klucz zatrzymuje połączenie.</p>
           </div>
@@ -308,7 +350,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
         </section>
         <section class="feature-detail" id="updates" aria-labelledby="updates-title">
           <div class="feature-detail-copy">
-            <span class="feature-number">19</span>
+            <span class="feature-number">21</span>
             <h3 id="updates-title">Aktualizacje z GitHub Releases</h3>
             <p>Aplikacja sprawdza GitHub Releases przy starcie i informuje o nowszej wersji. Zainstalujesz ją z Ustawień lub z menu w zasobniku, na kanale Stable albo Beta, który dostaje też wydania przedpremierowe.</p>
           </div>

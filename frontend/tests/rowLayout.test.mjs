@@ -13,10 +13,12 @@ test("tools need what was detected on the host", () => {
 });
 
 test("the row shows only row tools, the panel everything not switched off", () => {
-  const row = { files: "row", logs: "panel", disk: "off", docker: "off", htop: "panel" };
+  const row = { files: "row", logs: "panel", disk: "off", docker: "off", htop: "panel", command: "off" };
   const caps = { docker: true, htop: true };
   assert.deepEqual(toolsIn(row, "row", caps).map((t) => t.key), ["files"]);
   assert.deepEqual(toolsIn(row, "panel", caps).map((t) => t.key), ["files", "logs", "htop"]);
+  // Command needs nothing detected on the server: it sits in the panel by default.
+  assert.deepEqual(toolsIn({}, "panel", undefined).map((t) => t.key), ["files", "logs", "command"]);
 });
 
 test("a failed tunnel's reason is one short line", () => {

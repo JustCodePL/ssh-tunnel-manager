@@ -74,6 +74,8 @@ type Prefs struct {
 	Credentials []Credential `json:"credentials,omitempty"`
 	// CredentialBindings maps "<protocol>:<target key>" to a credential ID.
 	CredentialBindings map[string]string `json:"credentialBindings,omitempty"`
+	// MCP is what agents connected over MCP may do.
+	MCP MCPSettings `json:"mcp,omitempty"`
 }
 
 // TunnelSettings overrides the app defaults for one tunnel. Unset fields inherit.
@@ -88,6 +90,30 @@ type TunnelSettings struct {
 	// VNC does the same for a VNC server on the host's port 5900, such as
 	// macOS Screen Sharing.
 	VNC string `json:"vnc,omitempty"`
+	// MCP overrides the app's MCP level for this tunnel or remote desktop:
+	// empty inherits it.
+	MCP string `json:"mcp,omitempty"`
+}
+
+// MCP access levels. Empty means off.
+const (
+	MCPOff       = "off"
+	MCPRead      = "read"
+	MCPReadWrite = "write"
+	MCPBypass    = "bypass"
+)
+
+// MCPSettings says what agents connected over MCP may do.
+type MCPSettings struct {
+	// Level is the app-wide level: off (the default), read, write or bypass,
+	// which is write without asking for consent.
+	Level string `json:"level,omitempty"`
+	// Tools turns single tools on or off, by name. A tool not listed has its
+	// default.
+	Tools map[string]bool `json:"tools,omitempty"`
+	// AskFirst turns the consent window of single tools on or off, by name.
+	// A tool not listed asks.
+	AskFirst map[string]bool `json:"askFirst,omitempty"`
 }
 
 // WindowBounds is a saved window position and size.
@@ -139,6 +165,7 @@ func DefaultRow() map[string]string {
 		"files":    RowInPanel,
 		"logs":     RowInPanel,
 		"disk":     RowInPanel,
+		"command":  RowInPanel,
 		"docker":   RowInPanel,
 		"htop":     RowInPanel,
 	}

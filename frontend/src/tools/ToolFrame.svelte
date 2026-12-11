@@ -14,6 +14,7 @@
   import DockerWindow from "../components/DockerWindow.svelte";
   import MonitorWindow from "../components/MonitorWindow.svelte";
   import DiskWindow from "../components/DiskWindow.svelte";
+  import CommandWindow from "../components/CommandWindow.svelte";
   import TunnelLogs from "../components/TunnelLogs.svelte";
   import SettingsTool from "./SettingsTool.svelte";
   import TunnelSettingsTool from "./TunnelSettingsTool.svelte";
@@ -106,6 +107,8 @@
           <MonitorWindow {tunnel} active={visible && state === "live"} intervalSeconds={settings.refresh.htop} />
         {:else if spec.tool === "disk"}
           <DiskWindow {tunnel} active={visible && state === "live"} intervalSeconds={settings.refresh.disk} />
+        {:else if spec.tool === "command"}
+          <CommandWindow {tunnel} {tabId} on:close={() => dispatch("close")} />
         {/if}
       {/key}
     {/if}

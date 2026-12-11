@@ -40,6 +40,9 @@ Built with Go + [Wails 3](https://wails.io) + Svelte. Ships as a single binary (
 - **CPU/RAM** — live host load for a connected tunnel, in its panel or in its row (Linux and macOS servers)
 - **Process monitor and Docker** — the `htop` button (shown only on Linux servers with `htop` installed) opens the app's own process monitor with load, CPU per core, memory and a sortable process list; the `docker` button (shown only when Docker is installed) lists containers with status, image and ports
 - **Logs** — per-tunnel connection log with warnings and reconnects
+- **Command** — runs one command on the host without a terminal, with live output, Stop, a 1 to 10 minute time limit and the exit code; the result keeps the beginning and end of each stream (128 KB each)
+- **Descriptions** — a tunnel or remote desktop can have a description of up to 500 characters over several lines, saved as `# stm:description=` comments; the row shows the first line
+- **MCP server for AI agents** — `ssh-tunnel-manager mcp` lets an agent such as Claude Code list and use your tunnels through the running app (`claude mcp add stm -- "<path to the app>" mcp`; Settings → MCP shows the exact command). Off by default; levels Read only, Read & write and Bypass, overridable per tunnel, with every tool switchable and running commands off until you turn it on. An agent can export the config as SSH config text and make the app match a config file, for example one exported on another computer. Destructive actions, and such a sync, open a consent window first. Passwords, passphrases and private keys are never returned, and an agent cannot accept a host key. Every call is logged in Settings → MCP and in `mcp.log`
 - **Auto-update** — checks GitHub Releases on startup; download and install from the Settings panel or the tray menu; choose the *Stable* or *Beta* channel
 
 | Connected tunnels | Tray menu | Settings |
@@ -111,7 +114,7 @@ The icon colour indicates aggregate tunnel state:
 
 Tunnels that have a colour assigned show coloured dots overlaid on the icon.
 
-Each tunnel entry in the menu has a submenu with Connect / Disconnect and all local port addresses. Clicking a port address copies `127.0.0.1:<port>` to the clipboard. A tunnel connected only for open tools is marked ◑ and offers both: Connect keeps the connection after the tools close, and Disconnect asks in the manager window before closing those tools.
+Each tunnel entry in the menu has a submenu with Connect / Disconnect and all local port addresses. Clicking a port address copies `127.0.0.1:<port>` to the clipboard. While agents are connected over MCP, the icon carries a violet mark and the menu says how many. A tunnel an agent connected is marked ◒. A tunnel connected only for open tools is marked ◑ and offers both: Connect keeps the connection after the tools close, and Disconnect asks in the manager window before closing those tools.
 
 When an update is available, an **⬆ Update to vX.Y.Z** item appears above the separator at the bottom of the menu.
 
@@ -158,6 +161,8 @@ The app uses public-key authentication. It tries, in order: the key in the *Key 
 - Password and keyboard-interactive logins are not supported.
 - A Mac's built-in SSH server (seen with macOS 27.0.1) crashes on a forward to a host name and drops the whole SSH connection; forwards to IP addresses work. The app reports that the server closed the connection while opening the forward. Use the target's IP address, or turn on *resolve forward host names on this computer* in the host's Forwards settings.
 - Host stats: CPU and RAM are read from Linux and macOS servers, the process monitor only from Linux servers, so the `htop` button stays hidden elsewhere. Other systems show no stats; the Disk window needs a `df` that takes `-P -k` (GNU `-B1` on Linux).
+- Command window and the MCP `run_command` tool: a command gets no input and no terminal, so one that asks for a password fails (use `sudo -n`). Stop sends SIGTERM, which some SSH servers do not pass on; the session is then closed.
+- MCP: only a local client that starts `ssh-tunnel-manager mcp` can connect; there is no HTTP transport. File reads and writes over MCP carry at most 1 MB of text per call (downloads and uploads have no limit), and the process list needs a Linux server.
 - `IdentityAgent` from `~/.ssh/config` is not read yet; the agent is found through `SSH_AUTH_SOCK` or the platform default.
 - Remote desktops without SSH: RDP signs in with NTLM, for local and domain accounts. Microsoft Entra ID sign-in, Kerberos without a domain controller, smart cards and RD Gateway are not supported, and the viewer has not yet been tested against Windows.
 - Screen sharing: VNC servers that require encryption (VeNCrypt, TLS, RA2) are not supported, and only port 5900 is detected on a host; use a forward typed `vnc` for another port. It has been checked against a test server and the Screen Sharing of macOS 13. macOS sends the full Retina resolution and redraws large parts of the screen for small changes, so on a slow connection the screen still lags behind input. The clipboard with a Mac carries text only, through Apple's undocumented pasteboard messages, measured on macOS 13; a later macOS may change them.

@@ -160,6 +160,7 @@ export class RemoteDesktop {
     "group": string;
     "color"?: string;
     "pinned": boolean;
+    "description"?: string;
     "sourceFile"?: string;
     "sourceFileLabel"?: string;
 
@@ -235,6 +236,12 @@ export class TunnelConfig {
      * as macOS sshd, which crashes on a forward to a host name.
      */
     "resolveForwardsLocally"?: boolean;
+
+    /**
+     * Description is free text about the host, up to MaxDescriptionLength
+     * characters over several lines.
+     */
+    "description"?: string;
     "sourceFile"?: string;
     "sourceFileLabel"?: string;
 

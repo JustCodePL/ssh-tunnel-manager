@@ -4,6 +4,7 @@
   import { capabilities } from "../stores/capabilities";
   import { effective, attachOptionsFor } from "../stores/settings";
   import { clientRows, clientIcon, filterRows, groupRows } from "../lib/clients.js";
+  import { descriptionFirstLine } from "../lib/rowLayout.js";
   import { openTool } from "../lib/openTool";
   import { askConfirm } from "../stores/confirm";
   import { showToast } from "../stores/toast";
@@ -158,6 +159,7 @@
           <span class="dot {dotClass(row)}" title={dotTitle(row)}></span>
           <span class="proto" title={row.protocol.toUpperCase()}><Icon name={clientIcon(row.protocol)} /></span>
           <span class="name">{row.name}</span>
+          {#if descriptionFirstLine(row.description)}<span class="description" data-testid="client-description" title={row.description}>{descriptionFirstLine(row.description)}</span>{/if}
           {#if row.pinned}<span class="pin" title="Pinned"><Icon name="pin" size={12} /></span>{/if}
           <span class="route">{row.kind === "desktop" ? "direct" : `via ${row.route}`}</span>
           <span class="detail">{row.detail}</span>
@@ -288,6 +290,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
+  }
+  .description {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+    opacity: 0.8;
   }
   .pin {
     display: inline-flex;

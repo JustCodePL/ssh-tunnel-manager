@@ -83,7 +83,7 @@ func (a *App) validateToolSpec(spec windows.Spec) error {
 	case windows.ToolSettings:
 		return nil
 	case windows.ToolTerminal, windows.ToolRDP, windows.ToolVNC, windows.ToolFiles, windows.ToolEditor, windows.ToolDocker,
-		windows.ToolHtop, windows.ToolDisk, windows.ToolLogs, windows.ToolTunnelSettings:
+		windows.ToolHtop, windows.ToolDisk, windows.ToolCommand, windows.ToolLogs, windows.ToolTunnelSettings:
 	default:
 		return fmt.Errorf("unknown tool %q", spec.Tool)
 	}
@@ -142,6 +142,8 @@ func defaultToolSize(tool windows.Tool) (int, int) {
 		return 860, 640
 	case windows.ToolDisk:
 		return 640, 420
+	case windows.ToolCommand:
+		return 820, 520
 	case windows.ToolLogs:
 		return 800, 480
 	case windows.ToolSettings, windows.ToolTunnelSettings:
@@ -160,6 +162,7 @@ func toolTitle(spec windows.Spec) string {
 		windows.ToolDocker:         "Docker",
 		windows.ToolHtop:           "htop",
 		windows.ToolDisk:           "Disk",
+		windows.ToolCommand:        "Command",
 		windows.ToolLogs:           "Logs",
 		windows.ToolSettings:       "Settings",
 		windows.ToolTunnelSettings: "Tunnel settings",
@@ -309,6 +312,8 @@ func (a *App) closeSessions(sessions []windows.Session) {
 			a.CloseRDP(session.ID)
 		case sessionVNC:
 			a.CloseVNC(session.ID)
+		case sessionCommand:
+			a.StopCommand(session.ID)
 		}
 	}
 }

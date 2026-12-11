@@ -5,7 +5,7 @@
   import { CopyToClipboard } from "../../bindings/ssh-tunnel-manager/app";
   import { showToast } from "../stores/toast";
   import { openTool } from "../lib/openTool";
-  import { toolsIn, shortError, isOn } from "../lib/rowLayout.js";
+  import { toolsIn, shortError, isOn, descriptionFirstLine } from "../lib/rowLayout.js";
   import { forwardAddress, forwardAttach, forwardTags, toolIcon } from "../lib/forwards.js";
   import { effectiveForwardProtocol } from "../lib/portForwards.js";
   import type { EffectiveSettings } from "../stores/settings";
@@ -26,8 +26,10 @@
   let busy = false;
 
   $: status = (event?.status ?? "disconnected") as TunnelStatus;
-  $: heldByTools = !!event?.heldByTools;
-  $: on = isOn(status, heldByTools);
+  $: heldByAgent = !!event?.heldByAgent;
+  $: heldByTools = !!event?.heldByTools && !heldByAgent;
+  $: held = heldByTools || heldByAgent;
+  $: on = isOn(status, held);
   $: failed = status === "error";
   $: connected = status === "connected";
   $: row = settings.row;
@@ -35,6 +37,7 @@
   $: panelTools = toolsIn(row, "panel", caps);
   $: forwards = (tunnel.portForwards ?? []).length;
   $: address = `${tunnel.user}@${tunnel.host}:${tunnel.port}`;
+  $: summary = descriptionFirstLine(tunnel.description);
 
   async function flip() {
     if (busy) return;
@@ -68,7 +71,7 @@
   }
 </script>
 
-<div class="tunnel" class:open={expanded} data-testid="tunnel" data-name={tunnel.name} data-status={status} data-held={heldByTools ? "tools" : undefined}>
+<div class="tunnel" class:open={expanded} data-testid="tunnel" data-name={tunnel.name} data-status={status} data-held={heldByAgent ? "agent" : heldByTools ? "tools" : undefined}>
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <div
     class="row"
@@ -81,11 +84,14 @@
     on:click={() => dispatch("toggle")}
   >
     <span class="chevron" class:down={expanded}><Icon name="chevron" size={12} /></span>
-    <span class="dot {status}" class:held={heldByTools} title={heldByTools ? `${status}, for open tools` : String(status)}>{#if failed}!{/if}</span>
+    <span class="dot {status}" class:held title={heldByAgent ? `${status}, for an agent` : heldByTools ? `${status}, for open tools` : String(status)}>{#if failed}!{/if}</span>
     <span class="name">{tunnel.name}</span>
+    {#if summary}<span class="description" data-testid="tunnel-description" title={tunnel.description}>{summary}</span>{/if}
     <div class="slots">
       {#if failed}
         <span class="reason" title={event?.error}>{shortError(event?.error)}</span>
+      {:else if heldByAgent}
+        <span class="held-note agent" data-testid="held-by-agent" title="An agent connected over MCP keeps this connection. It closes when the agent's session ends or after 30 minutes unused; turn the tunnel on to keep it.">for agent</span>
       {:else if heldByTools}
         <span class="held-note" data-testid="held-by-tools" title="Open tools keep this connection. It closes with the last of them; turn the tunnel on to keep it.">for tools</span>
       {/if}
@@ -126,7 +132,7 @@
       role="switch"
       aria-checked={on}
       aria-label={`${on ? "Disconnect" : "Connect"} ${tunnel.name}`}
-      title={heldByTools ? "Turn on to keep the connection after its tools close" : undefined}
+      title={heldByAgent ? "Turn on to keep the connection after the agent is done" : heldByTools ? "Turn on to keep the connection after its tools close" : undefined}
       disabled={busy}
       on:click|stopPropagation={flip}
     ></button>
@@ -148,6 +154,10 @@
 
       {#if row.stats !== "off" && row.stats !== "row" && connected}
         <ResourceWidget tunnelId={tunnel.id} intervalSeconds={settings.refresh.stats} />
+      {/if}
+
+      {#if tunnel.description}
+        <p class="description-full" data-testid="tunnel-description-full">{tunnel.description}</p>
       {/if}
 
       {#if failed && event?.error}
@@ -280,6 +290,9 @@
     color: var(--live);
     white-space: nowrap;
   }
+  .held-note.agent {
+    color: var(--accent);
+  }
   .address {
     font-size: 11.5px;
     color: var(--muted);
@@ -307,6 +320,24 @@
     margin: 10px 0 3px;
     font-size: 12px;
     color: var(--muted);
+  }
+  .description {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+    opacity: 0.8;
+  }
+  .description-full {
+    margin: 4px 0;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    word-break: break-word;
   }
   .error-detail {
     margin: 4px 0;

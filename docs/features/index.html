@@ -89,8 +89,10 @@
           <li><a href="#resources">CPU, RAM and disk usage</a></li>
           <li><a href="#docker">Docker containers on the server</a></li>
           <li><a href="#terminal-files">Terminal and server files</a></li>
+          <li><a href="#command">Run a command</a></li>
           <li><a href="#logs-htop">Logs and processes</a></li>
           <li><a href="#portless">Portless: access by name</a></li>
+          <li><a href="#mcp">AI agents over MCP</a></li>
           <li><a href="#auth">Authentication methods</a></li>
           <li><a href="#updates">Updates from GitHub Releases</a></li>
           </ol>
@@ -101,12 +103,14 @@
           <div class="feature-detail-copy">
             <span class="feature-number">01</span>
             <h3 id="ssh-config-title">Config in ~/.ssh/config</h3>
-            <p>Tunnels are stored as standard <code>Host</code> blocks with app metadata in comments, so <code>ssh</code> and <code>git</code> see the same entries. Hosts already in <code>~/.ssh/config</code> load on first launch, and import and export to any SSH config file are built in.</p>
+            <p>Tunnels are stored as standard <code>Host</code> blocks with app metadata in comments, so <code>ssh</code> and <code>git</code> see the same entries. Hosts already in <code>~/.ssh/config</code> load on first launch, and import and export to any SSH config file are built in. A tunnel's description, up to 500 characters over several lines, is saved as <code># stm:description=</code> lines: the row shows its first line, dimmed, and the tooltip and the tunnel's settings show all of it. Remote desktops take a description too.</p>
           </div>
           <figure class="feature-detail-shots">
             <pre class="feature-code" aria-label="Example ~/.ssh/config entries written by the app"><code># stm:group=production
 # stm:color=#e5534b
 # stm:pinned=true
+# stm:description=Public API, EU region
+# stm:description=Deploys from main at 09:00
 Host production-api
     HostName 10.0.4.21
     User deploy
@@ -275,9 +279,23 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
             <img src="../assets/screenshots/files-sftp.png" alt="SFTP file browser with folders, sizes, upload, new folder, edit, download, rename and delete" width="960" height="520" loading="lazy" />
           </figure>
         </section>
-        <section class="feature-detail" id="logs-htop" aria-labelledby="logs-htop-title">
+        <section class="feature-detail" id="command" aria-labelledby="command-title">
           <div class="feature-detail-copy">
             <span class="feature-number">16</span>
+            <h3 id="command-title">Run a command</h3>
+            <p>The Command button next to Files and Disk opens a window that runs one command on the host without a terminal. Output appears as it arrives, with stderr in its own colour, and the window shows the exit code, or the signal, when the command ends. Stop ends a command that is still running, and a time limit of 1 to 10 minutes ends one that hangs. The window keeps about the last 256 KB of output; the result keeps the beginning and the end of each stream, 128 KB of each, and says how much it left out. A command gets no input, so one that asks for a password fails: the window suggests <code>sudo -n</code> or the Terminal. Stop sends the command SIGTERM and closes the session after 2 seconds; some SSH servers do not pass the signal on. When the tunnel is off, the window connects it for its tools.</p>
+          </div>
+          <figure class="feature-detail-shots">
+            <pre class="feature-code" aria-label="A command run in the Command window and its result"><code>$ docker compose ps --format '{{.Name}} {{.Status}}'
+api-1  Up 3 days
+db-1   Up 3 days (healthy)
+
+Exit code 0 after 0.4 s</code></pre>
+          </figure>
+        </section>
+        <section class="feature-detail" id="logs-htop" aria-labelledby="logs-htop-title">
+          <div class="feature-detail-copy">
+            <span class="feature-number">17</span>
             <h3 id="logs-htop-title">Logs and processes</h3>
             <p>Each tunnel keeps a log of connections, disconnects, reconnects and warnings that you can clear. When htop is installed on a Linux server, an htop button opens the app's own process monitor: load, uptime, CPU per core, memory and a table of processes you can sort by CPU, memory, name or PID. The monitor reads Linux's <code>/proc</code>, so the button stays hidden on macOS and other servers, even with htop installed.</p>
           </div>
@@ -288,7 +306,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
         </section>
         <section class="feature-detail" id="portless" aria-labelledby="portless-title">
           <div class="feature-detail-copy">
-            <span class="feature-number">17</span>
+            <span class="feature-number">18</span>
             <h3 id="portless-title">Portless: access by name</h3>
             <p>Tick portless on a forward and type a name; the app adds <code>.ssh-local</code>, so the service is reachable at <code>name.ssh-local</code> instead of <code>127.0.0.1:port</code>. On macOS 13+ you approve the app's signed system service once; on Linux, ports below 1024 need the <code>CAP_NET_BIND_SERVICE</code> capability; Windows needs no extra step. A tunnel can also set a suffix: with <code>dev</code>, its forwards become <code>name.dev.ssh-local</code>.</p>
           </div>
@@ -296,9 +314,33 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
             <img src="../assets/screenshots/portless-form.png" alt="Port forward with portless ticked and the name billing under .ssh-local" width="1200" height="242" loading="lazy" />
           </figure>
         </section>
+        <section class="feature-detail" id="mcp" aria-labelledby="mcp-title">
+          <div class="feature-detail-copy">
+            <span class="feature-number">19</span>
+            <h3 id="mcp-title">AI agents over MCP</h3>
+            <p>The app is an MCP server, so an agent such as Claude Code can work with your tunnels. Settings → MCP shows the command that registers it, <code>claude mcp add stm -- "&lt;path to the app&gt;" mcp</code>, and the same entry as JSON for other clients. The agent talks to the running app over a socket only your user account can open (a named pipe on Windows), and the connections stay in the app. When the app is not running, the client starts it in the background with only its tray icon. No network port is opened.</p>
+            <p>MCP is off until you turn it on. Read only lets an agent list tunnels with their descriptions, forwards and the user names of their logins, read files over SFTP and download them to this computer, see CPU, RAM, disks, processes, Docker containers and the tunnel log, and list remote desktops. Read only also lets it export the config of the tunnels it sees as SSH config text. Read &amp; write also lets it turn tunnels on and off, add and edit tunnels and forwards, make the app match a config file (adding, changing and deleting tunnels, after a window that shows the whole change), write, upload, rename and delete files, start and stop containers, kill processes, run commands and open a remote desktop window for you. Bypass is Read &amp; write without consent windows. Each tunnel and remote desktop can override the level, and Off there hides it from agents. Every tool can be turned off, and running commands stays off until you turn it on, at every level.</p>
+            <p>Before an agent deletes a tunnel, a forward or a file, overwrites a file, kills a process, stops or restarts a container, runs a command, turns off a tunnel with open windows, or points a tunnel at another server, port, user or key, the app shows a window above all others with the whole command or path: Allow, Allow for this session (until the app quits) or Deny. Without an answer in 2 minutes the action is refused. Each of these tools has an Ask first switch.</p>
+            <p>Passwords, passphrases and private keys never reach an agent, and an agent cannot accept a new or changed host key: the app asks you in its main window. A tunnel an agent opens shows <em>for agent</em> in its row and closes when the agent's session ends or after 30 minutes unused, unless the agent asks to keep it on; a tunnel you turned on stays yours. Reading and writing a file moves at most 1 MB of text per call, while download and upload copy files of any size between the server and this computer. Upload refuses private keys and <code>~/.ssh</code>, and download does not write into <code>~/.ssh</code>, hidden files and folders in your home folder, <code>~/Library</code> or <code>AppData</code>. The MCP tab logs the last 1000 calls with client, tool, tunnel and result, without file contents or command output. The full log is <code>mcp.log</code> next to the app log, and each call also appears in the tunnel's log. The tray shows how many agents are connected.</p>
+          </div>
+          <figure class="feature-detail-shots">
+            <pre class="feature-code" aria-label="Registering the app with Claude Code, and the same entry as JSON"><code># Claude Code, macOS:
+claude mcp add stm -- "/Applications/SSH Tunnel Manager.app/Contents/MacOS/ssh-tunnel-manager" mcp
+
+# Other MCP clients:
+{
+  "mcpServers": {
+    "stm": {
+      "command": "/Applications/SSH Tunnel Manager.app/Contents/MacOS/ssh-tunnel-manager",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+          </figure>
+        </section>
         <section class="feature-detail" id="auth" aria-labelledby="auth-title">
           <div class="feature-detail-copy">
-            <span class="feature-number">18</span>
+            <span class="feature-number">20</span>
             <h3 id="auth-title">Authentication methods</h3>
             <p>Key files (RSA, ECDSA, Ed25519) with the passphrase kept in the OS keychain, a running <code>ssh-agent</code>, or the default keys in <code>~/.ssh</code>. <code>IdentityAgent</code> from <code>~/.ssh/config</code> is not read yet. Every connection checks the server's host key against <code>~/.ssh/known_hosts</code> and the keys you accepted in the app. An unknown server shows its fingerprint and connects only after you trust it, and a changed key stops the connection.</p>
           </div>
@@ -308,7 +350,7 @@ $cert = Get-ChildItem Cert:\LocalMachine -Recurse | Where-Object Thumbprint -eq 
         </section>
         <section class="feature-detail" id="updates" aria-labelledby="updates-title">
           <div class="feature-detail-copy">
-            <span class="feature-number">19</span>
+            <span class="feature-number">21</span>
             <h3 id="updates-title">Updates from GitHub Releases</h3>
             <p>The app checks GitHub Releases on startup and tells you when a newer version is out. Install it from Settings or the tray menu, on the Stable channel or on Beta to get prereleases too.</p>
           </div>
