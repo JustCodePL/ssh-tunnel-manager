@@ -1,28 +1,24 @@
 # Repository instructions
 
-## Project management: Notion
+## Project management: TaskHerd
 
-Notion is the source of truth for this project (`SSH Tunnel Manager`). If you do not know something, check Notion, and if it is not there, ask Artur instead of guessing.
-
-- Project page: https://app.notion.com/p/40f23819443281528225c71b2b907880
-- Tasks (`Zadania` database): https://app.notion.com/p/4b575a5bf5f440f5938864ac2052a6de
-- `Changelog`: https://app.notion.com/p/40e23819443281ba84cadb2c244a33ad
-- `Dokumentacja`: https://app.notion.com/p/40f2381944328193a408d579ce54d016
+TaskHerd is the source of truth for this project: project `STM` on the company instance (https://taskherd.justcode.ac). If you do not know something, check TaskHerd, and if it is not there, ask Artur instead of guessing.
 
 Rules:
 
-- Track work in `Zadania`. Reuse an existing task when it covers the request; new tasks need no `JUS-` identifier.
-- After every actual change, add an entry to `Changelog` under a heading with today's date: what changed, without secret values. Add nothing for read-only work.
-- Keep project documentation in `Dokumentacja`.
-- Linear is no longer used. Treat it, and any Linear link in old tasks and documents, as read-only history; do not create or update anything there.
+- Track work in the project's tasks. Reuse an existing task when it covers the request; new tasks have only the `STM-<n>` key.
+- After every actual change, add a changelog entry (`changelog_add`): what changed, without secret values. Add nothing for read-only work.
+- Keep project documentation in the project's pages.
+- Notion is a read-only archive since 2026-12-11, and Linear is history only. Treat links to either in old tasks and documents as read-only; do not create or update anything there.
+- When TaskHerd lacks something this project needs, do not fall back to Notion: create a task in project `HERD` on the company instance (status `todo`, label `request`; say which project needs it and why), tell the taskherd `Koordynator`, and carry on with the closest thing TaskHerd offers.
 
 ### Task details
 
-- Track every non-trivial bug fix or improvement for this repository in `Zadania`. It holds everything copied from Linear on 2026-11-04, under the same `JUS-` identifiers.
-- The built-in RDP view keeps its own page, `SSH Tunnel Manager: wbudowany widok RDP przez IronRDP` (https://app.notion.com/p/40d238194432814f9011f808494b14ab).
+- Track every non-trivial bug fix or improvement for this repository as an `STM` task. Tasks copied from Linear keep their `JUS-` identifier in the `source_id` field.
+- The built-in RDP view keeps its own documentation page, `SSH Tunnel Manager: wbudowany widok RDP przez IronRDP`.
 - Keep the task's status aligned with the actual work state. A commit or completed implementation is not the same as a published release; record both states explicitly.
 - Record the implementation commit SHA and the relevant verification results in the task. With squash merges this is the squash commit on `beta` or `main`, recorded after the merge, not a commit of the task branch. Do not add a GitHub commit link until the commit has been pushed and the link resolves.
-- Set the task's release field to the SemVer version it ships in. Derive the next version from the latest release or Git tag: a patch increment for a backward-compatible bug fix, a minor increment for a backward-compatible feature.
+- Set the task's `release:<version>` label to the SemVer version it ships in. Derive the next version from the latest release or Git tag: a patch increment for a backward-compatible bug fix, a minor increment for a backward-compatible feature.
 - Never publish a tag, GitHub Release, or other externally visible release without Artur's explicit approval.
 
 ## Branches and where changes go
@@ -49,14 +45,14 @@ Every change reaches these branches through a pull request; never commit to them
 - Track every public issue for this repository in the JustCodePL organization project at `https://github.com/orgs/JustCodePL/projects/1`.
 - Keep the issue's status in the project current: Backlog, In progress, In review, Done.
 - Link every pull request to its GitHub issue. GitHub applies closing keywords only to pull requests into `main`, so a pull request to `beta` uses a non-closing link such as `Refs #<number>`, and the promotion pull request lists `Fixes #<number>` for each issue it ships. A pull request to `main` uses `Fixes #<number>` directly, unless the issue must intentionally remain open after merge.
-- Attach the pull request URL to the corresponding Notion task as soon as the pull request is created. Keep the GitHub issue, pull request, and Notion task mutually traceable.
+- Attach the pull request URL to the corresponding TaskHerd task (`task_update` `pullRequest`) as soon as the pull request is created. Keep the GitHub issue, pull request, and TaskHerd task mutually traceable.
 - Keep the public issue updated automatically with concise English comments whenever its distribution state materially changes, including when the implementation is completed, when it is published in a beta or other prerelease, and when it reaches a stable release.
-- State the exact verified availability in each comment. Include the commit SHA (the squash commit on `beta` or `main`, as in the Notion task) only after it is pushed and the GitHub commit link resolves; include the release version and public release link only after the corresponding release and artifacts have been published and verified.
+- State the exact verified availability in each comment. Include the commit SHA (the squash commit on `beta` or `main`, as in the TaskHerd task) only after it is pushed and the GitHub commit link resolves; include the release version and public release link only after the corresponding release and artifacts have been published and verified.
 - Do not describe a local commit or an untagged commit on a branch as released. Keep implementation, beta publication, and stable publication as explicit separate states.
 
 ## Distribution labels
 
-- Keep the `Labels` of a Notion task aligned with the highest distribution channel that actually contains the change: `develop` when it is merged to `beta` or `main` but unpublished, `beta` once a prerelease containing it is published and verified, neither once it is in a stable release. Preserve unrelated labels.
+- Keep the labels of a TaskHerd task aligned with the highest distribution channel that actually contains the change: `develop` when it is merged to `beta` or `main` but unpublished, `beta` once a prerelease containing it is published and verified, neither once it is in a stable release. Preserve unrelated labels.
 
 ## Project site and feature documentation
 
