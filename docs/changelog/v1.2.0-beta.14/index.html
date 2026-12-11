@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b0a" />
+    <meta
+      name="description"
+      content="An agent such as Claude Code can now list and use your tunnels through the running app, within a level you choose and with a window that asks you before anything destructive. Tunnels and remote desktops take a description, and a new window runs one command on a host."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="v1.2.0-beta.14: AI agents over MCP, descriptions and the Command window · News · SSH Tunnel Manager" />
+    <meta
+      property="og:description"
+      content="An agent such as Claude Code can now list and use your tunnels through the running app, within a level you choose and with a window that asks you before anything destructive. Tunnels and remote desktops take a description, and a new window runs one command on a host."
+    />
+    <meta property="og:url" content="https://justcodepl.github.io/ssh-tunnel-manager/changelog/v1.2.0-beta.14/" />
+    <meta property="og:image" content="https://justcodepl.github.io/ssh-tunnel-manager/og-en.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://justcodepl.github.io/ssh-tunnel-manager/changelog/v1.2.0-beta.14/" />
+    <link rel="alternate" hreflang="en" href="https://justcodepl.github.io/ssh-tunnel-manager/changelog/v1.2.0-beta.14/" />
+    <link rel="alternate" hreflang="pl" href="https://justcodepl.github.io/ssh-tunnel-manager/pl/changelog/v1.2.0-beta.14/" />
+    <link rel="alternate" hreflang="x-default" href="https://justcodepl.github.io/ssh-tunnel-manager/changelog/v1.2.0-beta.14/" />
+    <link rel="icon" type="image/png" href="../../assets/appicon.png" />
+    <link rel="stylesheet" href="../../styles.css?v=20261104.2" />
+    <script defer src="https://statystyki.justcode.ac/script.js" data-website-id="adb5be85-1f83-44a8-a215-6954adf36a93"></script>
+    <script defer src="https://statystyki.justcode.ac/recorder.js" data-website-id="adb5be85-1f83-44a8-a215-6954adf36a93"></script>
+    <script src="../../changelog.js?v=20261104.3" defer></script>
+    <script src="../../lightbox.js?v=20261103.1" defer></script>
+    <title>v1.2.0-beta.14: AI agents over MCP, descriptions and the Command window · News · SSH Tunnel Manager</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="brand" href="../../" aria-label="SSH Tunnel Manager — home page">
+        <img src="../../assets/appicon.png" alt="" width="40" height="40" />
+        <span>SSH Tunnel <b>Manager</b></span>
+      </a>
+
+      <nav aria-label="Main navigation">
+        <a href="../../features/">Features</a>
+        <a href="../../#download">Download</a>
+        <a href="../../#releases">Releases</a>
+        <a href="../../#faq">FAQ</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../changelog/" aria-current="page">News</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="language-switch" aria-label="Choose language">
+          <span aria-current="page">EN</span>
+          <a href="../../pl/changelog/v1.2.0-beta.14/" lang="pl" hreflang="pl">PL</a>
+        </div>
+        <a
+          class="button button-small button-ghost github-link"
+          href="https://github.com/JustCodePL/ssh-tunnel-manager"
+          data-umami-event="github-click"
+          data-umami-event-location="header"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span class="github-mark" aria-hidden="true"></span>
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="section">
+        <div class="section-intro">
+          <p class="kicker">// SSH TUNNEL MANAGER</p>
+          <h2>News</h2>
+        </div>
+
+        <div class="changelog-layout">
+          <nav class="changelog-history" aria-label="Release history">
+            <a href="../../changelog/v1.2.0-beta.14/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.14</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">AI agents over MCP, descriptions and the Command window</span></a>
+            <a href="../../changelog/v1.2.0-beta.13/"><span class="changelog-history-version">v1.2.0-beta.13</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Shared clipboard with a Mac</span></a>
+            <a href="../../changelog/v1.2.0-beta.12/"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Connections opened by tools close with them</span></a>
+            <a href="../../changelog/v1.2.0-beta.11/"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Disk usage of Mac servers</span></a>
+            <a href="../../changelog/v1.2.0-beta.10/"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU and RAM of Mac servers</span></a>
+            <a href="../../changelog/v1.2.0-beta.9/"><span class="changelog-history-version">v1.2.0-beta.9</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Remote desktops without SSH</span></a>
+            <a href="../../changelog/v1.2.0-beta.8/"><span class="changelog-history-version">v1.2.0-beta.8</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Faster screen sharing with a Mac</span></a>
+            <a href="../../changelog/v1.2.0-beta.7/"><span class="changelog-history-version">v1.2.0-beta.7</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Fixes for logins that hang: the SSH agent and ProxyCommand</span></a>
+            <a href="../../changelog/v1.2.0-beta.6/"><span class="changelog-history-version">v1.2.0-beta.6</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Screen sharing over VNC, for a Mac behind a tunnel</span></a>
+            <a href="../../changelog/v1.2.0-beta.5/"><span class="changelog-history-version">v1.2.0-beta.5</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Security fixes: host keys, saved passwords and links</span></a>
+            <a href="../../changelog/v1.2.0-beta.4/"><span class="changelog-history-version">v1.2.0-beta.4</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">The system title bar on macOS</span></a>
+            <a href="../../changelog/v1.2.0-beta.3/"><span class="changelog-history-version">v1.2.0-beta.3</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Separate tool windows and a new tunnel list</span></a>
+            <a href="../../changelog/v1.2.0-beta.2/"><span class="changelog-history-version">v1.2.0-beta.2</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Failed tunnels stop retrying and report errors in the app</span></a>
+            <a href="../../changelog/v1.2.0-beta.1/"><span class="changelog-history-version">v1.2.0-beta.1</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Built-in remote desktop and actions on port forwards</span></a>
+            <a href="../../changelog/v1.1.0/"><span class="changelog-history-version">v1.1.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Persistent Portless on macOS and a notarized app inside the DMG</span></a>
+            <a href="../../changelog/v1.0.36/"><span class="changelog-history-version">v1.0.36</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Reliable Portless, updates, and background operation</span></a>
+            <a href="../../changelog/v1.0.31/"><span class="changelog-history-version">v1.0.31</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Stable and Beta update channels</span></a>
+            <a href="../../changelog/v1.0.30/"><span class="changelog-history-version">v1.0.30</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Richer Docker and htop monitoring</span></a>
+            <a href="../../changelog/v1.0.29/"><span class="changelog-history-version">v1.0.29</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Live remote host monitoring</span></a>
+            <a href="../../changelog/v1.0.28/"><span class="changelog-history-version">v1.0.28</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Safer Portless defaults and reliable Linux updates</span></a>
+            <a href="../../changelog/v1.0.27/"><span class="changelog-history-version">v1.0.27</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Privileged Portless ports on Linux</span></a>
+            <a href="../../changelog/v1.0.26/"><span class="changelog-history-version">v1.0.26</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Built-in SFTP file editing</span></a>
+            <a href="../../changelog/v1.0.25/"><span class="changelog-history-version">v1.0.25</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Host header overrides for Portless forwards</span></a>
+            <a href="../../changelog/v1.0.24/"><span class="changelog-history-version">v1.0.24</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Reliable Linux auto-updates</span></a>
+            <a href="../../changelog/v1.0.23/"><span class="changelog-history-version">v1.0.23</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Portless .ssh-local domains</span></a>
+            <a href="../../changelog/v1.0.22/"><span class="changelog-history-version">v1.0.22</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">SFTP browser and unified overlay windows</span></a>
+            <a href="../../changelog/v1.0.21/"><span class="changelog-history-version">v1.0.21</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Better terminal clipboard and minimization</span></a>
+            <a href="../../changelog/v1.0.20/"><span class="changelog-history-version">v1.0.20</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">New app logo and hidden startup</span></a>
+            <a href="../../changelog/v1.0.19/"><span class="changelog-history-version">v1.0.19</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Signed and notarized macOS builds</span></a>
+            <a href="../../changelog/v1.0.18/"><span class="changelog-history-version">v1.0.18</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Remembered window size and tray bulk actions</span></a>
+            <a href="../../changelog/v1.0.17/"><span class="changelog-history-version">v1.0.17</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Tunnel groups, pinned hosts, and refined UI</span></a>
+            <a href="../../changelog/v1.0.16/"><span class="changelog-history-version">v1.0.16</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">SSH config includes and better startup behavior</span></a>
+            <a href="../../changelog/v1.0.15/"><span class="changelog-history-version">v1.0.15</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Clearer ProxyCommand handshake errors</span></a>
+            <a href="../../changelog/v1.0.14/"><span class="changelog-history-version">v1.0.14</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Interactive SSH terminal</span></a>
+            <a href="../../changelog/v1.0.13/"><span class="changelog-history-version">v1.0.13</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">New cyberpunk interface</span></a>
+            <a href="../../changelog/v1.0.12/"><span class="changelog-history-version">v1.0.12</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Reliable Windows tray interactions</span></a>
+            <a href="../../changelog/v1.0.11/"><span class="changelog-history-version">v1.0.11</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Fixed Windows tray menu icons</span></a>
+            <a href="../../changelog/v1.0.10/"><span class="changelog-history-version">v1.0.10</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Fixed Windows tray icon</span></a>
+            <a href="../../changelog/v1.0.9/"><span class="changelog-history-version">v1.0.9</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Elevated Windows updates</span></a>
+            <a href="../../changelog/v1.0.8/"><span class="changelog-history-version">v1.0.8</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Faster DNS failures and simpler Windows tray icon</span></a>
+            <a href="../../changelog/v1.0.7/"><span class="changelog-history-version">v1.0.7</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Native macOS DMG updates</span></a>
+            <a href="../../changelog/v1.0.6/"><span class="changelog-history-version">v1.0.6</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Tunnel logs and safer authentication failures</span></a>
+            <a href="../../changelog/v1.0.5/"><span class="changelog-history-version">v1.0.5</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Reliable macOS system tray startup</span></a>
+            <a href="../../changelog/v1.0.4/"><span class="changelog-history-version">v1.0.4</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Fixed macOS AppKit startup crash</span></a>
+            <a href="../../changelog/v1.0.3/"><span class="changelog-history-version">v1.0.3</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Intel Mac support</span></a>
+            <a href="../../changelog/v1.0.2/"><span class="changelog-history-version">v1.0.2</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">macOS DMG installer</span></a>
+            <a href="../../changelog/v1.0.1/"><span class="changelog-history-version">v1.0.1</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Reliable update checks and release builds</span></a>
+            <a href="../../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">First public release</span></a>
+          </nav>
+          <div class="changelog-content">
+        <article class="changelog-entry" id="v1.2.0-beta.14">
+          <header class="changelog-entry-head">
+            <p class="changelog-meta"><a href="../../changelog/v1.2.0-beta.14/">v1.2.0-beta.14</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-11">11 December 2026</time></p>
+            <h3>AI agents over MCP, descriptions and the Command window</h3>
+            <p>An agent such as Claude Code can now list and use your tunnels through the running app, within a level you choose and with a window that asks you before anything destructive. Tunnels and remote desktops take a description, and a new window runs one command on a host.</p>
+          </header>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>The app is an MCP server</h4>
+              <p>Running the app's own file with <code>mcp</code> starts an MCP server over stdio, which is how Claude Code and other MCP clients start local servers. It passes every call to the running app over a socket only your user account can open (a named pipe on Windows), so the agent uses the same tunnels you see in the window and the tray. When the app is not running, the client starts it in the background with only its tray icon. No network port is opened.</p>
+              <p>The new <strong>MCP</strong> tab in Settings has everything in one place: the access level, <strong>Connect an agent</strong> with the exact registration command for this computer and the <strong>Copy command</strong> and <strong>Copy JSON config</strong> buttons, the agents connected now, every tool by group, and the activity log.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/settings-mcp.png"><img src="../../assets/changelog/v1.2.0-beta.14/settings-mcp.png" alt="The MCP tab in Settings with the access level set to Read &amp; write, the claude mcp add command with the Copy command and Copy JSON config buttons, one connected agent, and the start of the Tunnels tool group" width="900" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Access levels and tools</h4>
+              <p>MCP is <strong>Off</strong> until you turn it on; then an agent sees only a status tool that says where to enable it. <strong>Read only</strong> lets it list tunnels with their descriptions, forwards and the user names of their logins, read files over SFTP and download them, see CPU, RAM, disks, processes, Docker containers and the tunnel log, list remote desktops, and export the config of the tunnels it sees as SSH config text. <strong>Read &amp; write</strong> also lets it turn tunnels on and off, add and edit tunnels and forwards, make the app match a config file, write, upload, rename and delete files, start and stop containers, kill processes, run commands and open a remote desktop window for you. <strong>Bypass</strong> is Read &amp; write without consent windows.</p>
+              <p>Each tunnel and remote desktop can override the level in its own <strong>MCP</strong> section, and <strong>Off</strong> there hides it from agents completely. Every tool can be turned off in the Settings tab. Running commands stays off until you tick <strong>Run a command</strong>, at every level, Bypass included.</p>
+              <p>Whatever the level, passwords, passphrases and private keys never reach an agent, and an agent cannot accept a new or changed host key: the app asks you in its main window, as before.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/mcp-activity.png"><img src="../../assets/changelog/v1.2.0-beta.14/mcp-activity.png" alt="The lower part of the MCP tab: the Monitoring, Logs and Remote desktops tool groups split into read and write tools with Ask first switches, and the Activity log with an agent's list_tunnels and read_file calls" width="900" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>The consent window</h4>
+              <p>Before an agent deletes a tunnel, a forward or a file, overwrites a file, kills a process, stops or restarts a container, runs a command, turns off a tunnel with open windows, points a tunnel at another server, port, user or key, or makes the app match a config file, the app opens a window above all others. It names the agent and the tunnel and shows the whole command, path or change. <strong>Allow</strong> lets this one call through, <strong>Allow for this session</strong> lets the same tool through for that agent on that tunnel until the app quits, and <strong>Deny</strong> refuses it. Without an answer in 2 minutes the call is refused. Each of these tools has an <strong>Ask first</strong> switch in the MCP tab.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/consent-window.png"><img src="../../assets/changelog/v1.2.0-beta.14/consent-window.png" alt="The consent window Run a command on stage-a: e2e-agent wants to use run_command on tunnel stage-a, the command docker compose restart api, a two-minute countdown, and the Deny, Allow for this session and Allow buttons" width="520" height="340" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Connections for agents</h4>
+              <p>When an agent needs a tunnel that is off, for files, a command or server stats, the app connects it for the agent: the row says <strong>for agent</strong>, the switch stays off, and the connection closes when the agent's session ends or after 30 minutes without use. An agent can ask to keep a tunnel on, which works like your own switch. A tunnel you turned on stays yours, and the agent closes nothing it did not open. While agents are connected, the tray icon carries a violet mark and the menu says how many; a tunnel an agent connected is marked ◒.</p>
+              <p>Every call appears in the activity log of the MCP tab (the last 1000, filtered by tunnel and client) with the client, tool, tunnel and result, without file contents or command output. The full log is <code>mcp.log</code> next to the app log, and each call also appears in the tunnel's own log.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/tunnel-for-agent.png"><img src="../../assets/changelog/v1.2.0-beta.14/tunnel-for-agent.png" alt="The Tunnels tab with the expanded tunnel stage-a marked for agent, its switch off, the first line of its description next to the name, the new Command button among its tools, and the whole description under them" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Export and sync the config</h4>
+              <p>An agent can export the tunnels and remote desktops it sees as SSH config text, the same text the app's Export writes, without logins or secrets. With Read &amp; write it can make the app match such a file, for example one exported on another computer: tunnels missing from the app are added, different ones changed, and those the file lacks are deleted. The consent window shows the whole change as a list of added, changed and deleted hosts before anything happens. Tunnels hidden from agents are left alone, remote desktops change only when the file has a remote desktop section, and a file without any <code>Host</code> is refused.</p>
+            </div>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Descriptions</h4>
+              <p>A tunnel or remote desktop can have a description of up to 500 characters over several lines, in the new <strong>Description</strong> field of its settings. The row shows the first line, dimmed, after the name; the tooltip and the expanded row show all of it. It is saved in <code>~/.ssh/config</code> as <code># stm:description=</code> lines, one per line of text, so it survives export and import, and agents read it with the tunnel list.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/tunnel-description.png"><img src="../../assets/changelog/v1.2.0-beta.14/tunnel-description.png" alt="The Connection section of stage-a's settings with a two-line description, Staging API, EU region and Deploys from beta at 09:00, and the counter 49/500 characters" width="900" height="660" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>The Command window</h4>
+              <p>The new <strong>Command</strong> button next to Files and Disk opens a window that runs one command on the host without a terminal. Output appears as it arrives, stderr in its own colour, and the window shows the exit code, or the signal, when the command ends. <strong>Stop</strong> ends a command that is still running, and a time limit of 1 to 10 minutes ends one that hangs. A command gets no input, so one that asks for a password fails, and the window suggests <code>sudo -n</code> or the Terminal. When the tunnel is off, the window connects it for its tools. Agents run commands through the same code.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/command-window.png"><img src="../../assets/changelog/v1.2.0-beta.14/command-window.png" alt="The Command window after sudo systemctl restart nginx: sudo's error in red, Exit code 1, and the hint to use sudo -n or the app's Terminal" width="860" height="520" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Fixes</h4>
+              <p>An <code>IdentityFile</code> path with spaces is now written to <code>~/.ssh/config</code> in quotes, so <code>ssh</code> reads it back as one path. The Host header settings of a web forward now survive export and import.</p>
+            </div>
+          </section>
+          <div class="changelog-notes">
+            <div>
+              <h4>How to use it</h4>
+              <ul>
+                <li>Open <strong>Settings</strong> → <strong>MCP</strong> and choose <strong>Read only</strong> or <strong>Read &amp; write</strong> under <strong>Access</strong>.</li>
+                <li>Click <strong>Copy command</strong> and run it in a terminal. On macOS it is <code>claude mcp add stm -- "/Applications/SSH Tunnel Manager.app/Contents/MacOS/ssh-tunnel-manager" mcp</code>; the tab shows the path of your install. For another MCP client, click <strong>Copy JSON config</strong> and paste the entry into its config.</li>
+                <li>Start a new Claude Code session and ask it about your tunnels. The agent appears under <strong>Connected agents</strong>, and its calls under <strong>Activity</strong>.</li>
+                <li>To let an agent run commands, tick <strong>Run a command</strong> in the <strong>Commands</strong> group. To keep an agent away from a tunnel, open the tunnel's settings, go to <strong>MCP</strong> and choose <strong>Off</strong>.</li>
+                <li>When the consent window opens, read the command or path and click <strong>Allow</strong>, <strong>Allow for this session</strong> or <strong>Deny</strong>.</li>
+                <li>Add a description in a tunnel's settings, under <strong>Connection</strong>. Run a command with the <strong>Command</strong> button of an expanded tunnel.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Known limits</h4>
+              <ul>
+                <li>Registration with <code>claude mcp add</code> was checked on a macOS build, where Claude Code showed the server as connected. The levels, consent windows, connections for agents, export and sync, and the Command window were checked by automated tests with a scripted MCP client against a fake SSH server, on macOS and Linux. Nothing was tried with an agent on Windows.</li>
+                <li>Only a local client that starts the app with <code>mcp</code> can connect; there is no HTTP transport. Reading and writing a file over MCP moves at most 1 MB of text per call; download and upload have no limit. The process list needs a Linux server.</li>
+                <li><strong>Allow for this session</strong> trusts the name the MCP client gives itself.</li>
+                <li>Stop in the Command window sends SIGTERM, which some SSH servers do not pass on; the session is then closed after 2 seconds.</li>
+                <li>The screenshots come from the test build in a browser, without native title bars, against the fake SSH server. In the MCP tab, the registration command shows the path of an installed app instead of the test build's temporary folder.</li>
+                <li>The limits of the previous beta still apply.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.14" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Release on GitHub</a></p>
+        </article>
+            <nav class="changelog-pager" aria-label="Older and newer releases">
+              <span class="changelog-pager-newer"></span>
+              <a href="../../changelog/v1.2.0-beta.13/" class="changelog-pager-older"><span class="changelog-pager-label">Previous</span><span class="changelog-pager-version">v1.2.0-beta.13</span></a>
+            </nav>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="../../">
+        <img src="../../assets/appicon.png" alt="" width="34" height="34" />
+        <span>SSH Tunnel <b>Manager</b></span>
+      </a>
+      <p>Open source · MIT License · © 2026 JustCode</p>
+      <div>
+        <a href="https://github.com/JustCodePL/ssh-tunnel-manager" data-umami-event="github-click" data-umami-event-location="footer">GitHub</a>
+        <a data-umami-event="github-click" data-umami-event-location="footer" href="https://github.com/JustCodePL/ssh-tunnel-manager/releases">Releases</a>
+        <a href="../../features/">Features</a>
+        <a href="../../compare/">Which one to use</a>
+        <a href="mailto:kontakt.justcode@gmail.com">Contact</a>
+      </div>
+    </footer>
+  </body>
+</html>

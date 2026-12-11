@@ -76,7 +76,8 @@
 
         <div class="changelog-layout">
           <nav class="changelog-history" aria-label="Historia aktualizacji">
-            <a href="../changelog/v1.2.0-beta.13/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.13</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Wspólny schowek z Makiem</span></a>
+            <a href="../changelog/v1.2.0-beta.14/" aria-current="page"><span class="changelog-history-version">v1.2.0-beta.14</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Agenci AI przez MCP, opisy i okno Command</span></a>
+            <a href="../changelog/v1.2.0-beta.13/"><span class="changelog-history-version">v1.2.0-beta.13</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Wspólny schowek z Makiem</span></a>
             <a href="../changelog/v1.2.0-beta.12/"><span class="changelog-history-version">v1.2.0-beta.12</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Połączenia otwarte przez narzędzia zamykają się razem z nimi</span></a>
             <a href="../changelog/v1.2.0-beta.11/"><span class="changelog-history-version">v1.2.0-beta.11</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">Zajętość dysków serwerów z macOS</span></a>
             <a href="../changelog/v1.2.0-beta.10/"><span class="changelog-history-version">v1.2.0-beta.10</span> <span class="release-badge beta">BETA</span> <span class="changelog-history-title">CPU i RAM serwerów z macOS</span></a>
@@ -125,42 +126,111 @@
             <a href="../changelog/v1.0.0/"><span class="changelog-history-version">v1.0.0</span> <span class="release-badge">STABLE</span> <span class="changelog-history-title">Pierwsze publiczne wydanie</span></a>
           </nav>
           <div class="changelog-content">
-        <article class="changelog-entry" id="v1.2.0-beta.13">
+        <article class="changelog-entry" id="v1.2.0-beta.14">
           <header class="changelog-entry-head">
-            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.13/">v1.2.0-beta.13</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-10">10 grudnia 2026</time></p>
-            <h3>Wspólny schowek z Makiem</h3>
-            <p>Tekst skopiowany na tym komputerze albo na Macu przechodzi teraz przez wbudowane udostępnianie ekranu w obie strony.</p>
+            <p class="changelog-meta"><a href="../changelog/v1.2.0-beta.14/">v1.2.0-beta.14</a> <span class="release-badge beta">BETA</span> <time datetime="2026-12-11">11 grudnia 2026</time></p>
+            <h3>Agenci AI przez MCP, opisy i okno Command</h3>
+            <p>Agent taki jak Claude Code może teraz wyświetlać i używać twoich tuneli przez działającą aplikację, w granicach wybranego poziomu i z oknem, które pyta cię przed każdą nieodwracalną akcją. Tunele i zdalne pulpity mają opis, a nowe okno uruchamia jedno polecenie na hoście.</p>
           </header>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Aplikacja jest serwerem MCP</h4>
+              <p>Plik aplikacji uruchomiony z poleceniem <code>mcp</code> startuje serwer MCP przez stdio, tak jak Claude Code i inni klienci MCP uruchamiają lokalne serwery. Każde wywołanie trafia do działającej aplikacji przez gniazdo, które może otworzyć tylko twoje konto użytkownika (na Windows nazwany potok), więc agent używa tych samych tuneli, które widzisz w oknie i w zasobniku. Gdy aplikacja nie działa, klient uruchamia ją w tle, tylko z ikoną w zasobniku. Żaden port sieciowy nie jest otwierany.</p>
+              <p>Nowa zakładka <strong>MCP</strong> w Settings zbiera wszystko w jednym miejscu: poziom dostępu, <strong>Connect an agent</strong> z gotowym poleceniem rejestracji dla tego komputera i przyciskami <strong>Copy command</strong> oraz <strong>Copy JSON config</strong>, agentów połączonych w tej chwili, wszystkie narzędzia w grupach i dziennik aktywności.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/settings-mcp.png"><img src="../../assets/changelog/v1.2.0-beta.14/settings-mcp.png" alt="Zakładka MCP w ustawieniach z poziomem dostępu Read &amp; write, poleceniem claude mcp add z przyciskami Copy command i Copy JSON config, jednym połączonym agentem i początkiem grupy narzędzi Tunnels" width="900" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Poziomy dostępu i narzędzia</h4>
+              <p>MCP jest wyłączone (<strong>Off</strong>), dopóki go nie włączysz; agent widzi wtedy tylko narzędzie stanu, które mówi, gdzie je włączyć. <strong>Read only</strong> pozwala wyświetlić tunele z opisami, przekierowaniami i nazwami użytkowników przypisanych loginów, czytać pliki przez SFTP i pobierać je, widzieć CPU, RAM, dyski, procesy, kontenery Dockera i log tunelu, wyświetlić zdalne pulpity i wyeksportować konfigurację widocznych tuneli jako tekst SSH config. <strong>Read &amp; write</strong> pozwala dodatkowo włączać i wyłączać tunele, dodawać i edytować tunele i przekierowania, zsynchronizować aplikację z plikiem konfiguracji, zapisywać, wysyłać, zmieniać nazwy i usuwać pliki, uruchamiać i zatrzymywać kontenery, zabijać procesy, uruchamiać polecenia i otwierać dla ciebie okno zdalnego pulpitu. <strong>Bypass</strong> to Read &amp; write bez okien zgody.</p>
+              <p>Każdy tunel i zdalny pulpit może nadpisać poziom we własnej sekcji <strong>MCP</strong>, a <strong>Off</strong> ukrywa go tam całkiem przed agentami. Każde narzędzie da się wyłączyć w zakładce ustawień. Uruchamianie poleceń jest wyłączone, dopóki nie zaznaczysz <strong>Run a command</strong>, na każdym poziomie, także w Bypass.</p>
+              <p>Bez względu na poziom hasła, hasła do kluczy i klucze prywatne nigdy nie trafiają do agenta, a agent nie może zaakceptować nowego ani zmienionego klucza hosta: aplikacja pyta o to ciebie w głównym oknie, jak dotąd.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/mcp-activity.png"><img src="../../assets/changelog/v1.2.0-beta.14/mcp-activity.png" alt="Dolna część zakładki MCP: grupy narzędzi Monitoring, Logs i Remote desktops podzielone na odczyt i zapis, z przełącznikami Ask first, oraz dziennik Activity z wywołaniami list_tunnels i read_file agenta" width="900" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Okno zgody</h4>
+              <p>Zanim agent usunie tunel, przekierowanie albo plik, nadpisze plik, zabije proces, zatrzyma lub zrestartuje kontener, uruchomi polecenie, wyłączy tunel z otwartymi oknami, skieruje tunel na inny serwer, port, użytkownika lub klucz albo zsynchronizuje aplikację z plikiem konfiguracji, aplikacja otwiera okno nad wszystkimi innymi. Podaje w nim agenta i tunel oraz całe polecenie, ścieżkę albo zmianę. <strong>Allow</strong> przepuszcza to jedno wywołanie, <strong>Allow for this session</strong> przepuszcza to samo narzędzie temu agentowi na tym tunelu do zamknięcia aplikacji, a <strong>Deny</strong> je odrzuca. Bez odpowiedzi w ciągu 2 minut wywołanie zostaje odrzucone. Każde z tych narzędzi ma w zakładce MCP przełącznik <strong>Ask first</strong>.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/consent-window.png"><img src="../../assets/changelog/v1.2.0-beta.14/consent-window.png" alt="Okno zgody Run a command on stage-a: e2e-agent chce użyć run_command na tunelu stage-a, polecenie docker compose restart api, odliczanie dwóch minut i przyciski Deny, Allow for this session i Allow" width="520" height="340" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Połączenia dla agenta</h4>
+              <p>Gdy agent potrzebuje wyłączonego tunelu, do plików, polecenia albo statystyk serwera, aplikacja łączy go dla agenta: wiersz ma oznaczenie <strong>for agent</strong>, przełącznik zostaje wyłączony, a połączenie zamyka się, gdy sesja agenta się kończy albo po 30 minutach bez użycia. Agent może poprosić o pozostawienie tunelu włączonego i działa to jak twój własny przełącznik. Tunel włączony przez ciebie zostaje twój, a agent nie zamyka niczego, czego sam nie otworzył. Gdy agenci są połączeni, ikona w zasobniku ma fioletowy znaczek, a menu mówi, ilu ich jest; tunel połączony przez agenta jest oznaczony ◒.</p>
+              <p>Każde wywołanie trafia do dziennika aktywności w zakładce MCP (ostatnie 1000, z filtrem tunelu i klienta) z klientem, narzędziem, tunelem i wynikiem, bez treści plików i wyników poleceń. Pełny log to <code>mcp.log</code> obok logu aplikacji, a każde wywołanie trafia też do logu tunelu.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/tunnel-for-agent.png"><img src="../../assets/changelog/v1.2.0-beta.14/tunnel-for-agent.png" alt="Zakładka Tunnels z rozwiniętym tunelem stage-a oznaczonym for agent, z wyłączonym przełącznikiem, pierwszą linią opisu obok nazwy, nowym przyciskiem Command wśród narzędzi i całym opisem pod nimi" width="1100" height="760" loading="lazy" /></a>
+            </figure>
+          </section>
           <section class="feature-detail no-shot">
             <div class="feature-detail-copy">
-              <h4>Schowek z Udostępnianiem ekranu w macOS</h4>
-              <p>Udostępnianie ekranu w macOS ignoruje komunikaty schowka VNC, więc dotąd wspólny schowek nie docierał do Maca. Aplikacja wymienia teraz tekst przez własne komunikaty schowka Maca, także z polskimi znakami. Gdy podgląd dostaje fokus, tekst skopiowany na tym komputerze trafia na Maca, a tekst skopiowany na Macu trafia na ten komputer, w kierunkach, na które w danej chwili pozwala ustawienie tunelu <strong>Shared clipboard</strong>. Kopii bez tekstu, na przykład obrazka, aplikacja nie pobiera z Maca, więc nie idzie ona przez tunel. Inne serwery VNC mają schowek taki jak dotąd.</p>
+              <h4>Eksport i synchronizacja konfiguracji</h4>
+              <p>Agent może wyeksportować widoczne dla niego tunele i zdalne pulpity jako tekst SSH config, taki sam, jaki zapisuje Export w aplikacji, bez loginów i sekretów. Z poziomem Read &amp; write może zsynchronizować aplikację z takim plikiem, na przykład wyeksportowanym na innym komputerze: brakujące tunele są dodawane, różniące się zmieniane, a te, których plik nie zawiera, usuwane. Okno zgody pokazuje całą zmianę jako listę dodanych, zmienionych i usuniętych hostów, zanim cokolwiek się stanie. Tunele ukryte przed agentami zostają bez zmian, zdalne pulpity zmieniają się tylko wtedy, gdy plik ma ich sekcję, a plik bez żadnego <code>Host</code> jest odrzucany.</p>
+            </div>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Opisy</h4>
+              <p>Tunel albo zdalny pulpit może mieć opis do 500 znaków w kilku liniach, w nowym polu <strong>Description</strong> w jego ustawieniach. Wiersz pokazuje pierwszą linię, przygaszoną, za nazwą; podpowiedź i rozwinięty wiersz pokazują całość. Opis jest zapisywany w <code>~/.ssh/config</code> jako linie <code># stm:description=</code>, po jednej na linię tekstu, więc przetrwa eksport i import, a agenci czytają go razem z listą tuneli.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/tunnel-description.png"><img src="../../assets/changelog/v1.2.0-beta.14/tunnel-description.png" alt="Sekcja Connection w ustawieniach stage-a z dwulinijkowym opisem Staging API, EU region i Deploys from beta at 09:00 oraz licznikiem 49/500 characters" width="900" height="660" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail">
+            <div class="feature-detail-copy">
+              <h4>Okno Command</h4>
+              <p>Nowy przycisk <strong>Command</strong> obok Files i Disk otwiera okno, które uruchamia jedno polecenie na hoście, bez terminala. Wynik pojawia się na bieżąco, stderr w osobnym kolorze, a po zakończeniu okno pokazuje kod wyjścia albo sygnał. <strong>Stop</strong> przerywa polecenie, które jeszcze działa, a limit czasu od 1 do 10 minut kończy takie, które się zawiesiło. Polecenie nie dostaje wejścia, więc takie, które pyta o hasło, kończy się błędem, a okno podpowiada <code>sudo -n</code> albo Terminal. Gdy tunel jest wyłączony, okno łączy go dla swoich narzędzi. Agenci uruchamiają polecenia tym samym kodem.</p>
+            </div>
+            <figure class="feature-detail-shots">
+              <a href="../../assets/changelog/v1.2.0-beta.14/command-window.png"><img src="../../assets/changelog/v1.2.0-beta.14/command-window.png" alt="Okno Command po sudo systemctl restart nginx: błąd sudo na czerwono, Exit code 1 i podpowiedź, żeby użyć sudo -n albo Terminala aplikacji" width="860" height="520" loading="lazy" /></a>
+            </figure>
+          </section>
+          <section class="feature-detail no-shot">
+            <div class="feature-detail-copy">
+              <h4>Poprawki</h4>
+              <p>Ścieżka <code>IdentityFile</code> ze spacjami jest teraz zapisywana w <code>~/.ssh/config</code> w cudzysłowie, więc <code>ssh</code> odczytuje ją jako jedną ścieżkę. Ustawienia nagłówka Host przekierowania web przetrwają eksport i import.</p>
             </div>
           </section>
           <div class="changelog-notes">
             <div>
               <h4>Jak z tego korzystać</h4>
               <ul>
-                <li>Otwórz udostępnianie ekranu Maca z <strong>Attach</strong>, skopiuj tekst na Macu i wklej go na tym komputerze.</li>
-                <li>Skopiuj tekst na tym komputerze, kliknij w podgląd i wklej go na Macu.</li>
-                <li>Aby ograniczyć kierunek, wybierz <strong>Both ways</strong>, <strong>To remote</strong>, <strong>From remote</strong> albo <strong>Off</strong> przy <strong>Shared clipboard</strong> w ustawieniach tunelu.</li>
+                <li>Otwórz <strong>Settings</strong> → <strong>MCP</strong> i wybierz <strong>Read only</strong> albo <strong>Read &amp; write</strong> przy <strong>Access</strong>.</li>
+                <li>Kliknij <strong>Copy command</strong> i uruchom polecenie w terminalu. Na macOS to <code>claude mcp add stm -- "/Applications/SSH Tunnel Manager.app/Contents/MacOS/ssh-tunnel-manager" mcp</code>; zakładka pokazuje ścieżkę twojej instalacji. Dla innego klienta MCP kliknij <strong>Copy JSON config</strong> i wklej wpis do jego konfiguracji.</li>
+                <li>Uruchom nową sesję Claude Code i zapytaj o swoje tunele. Agent pojawi się w <strong>Connected agents</strong>, a jego wywołania w <strong>Activity</strong>.</li>
+                <li>Żeby agent mógł uruchamiać polecenia, zaznacz <strong>Run a command</strong> w grupie <strong>Commands</strong>. Żeby trzymać agenta z dala od tunelu, otwórz ustawienia tunelu, przejdź do <strong>MCP</strong> i wybierz <strong>Off</strong>.</li>
+                <li>Gdy otworzy się okno zgody, przeczytaj polecenie albo ścieżkę i kliknij <strong>Allow</strong>, <strong>Allow for this session</strong> albo <strong>Deny</strong>.</li>
+                <li>Opis dodasz w ustawieniach tunelu, w sekcji <strong>Connection</strong>. Polecenie uruchomisz przyciskiem <strong>Command</strong> rozwiniętego tunelu.</li>
               </ul>
             </div>
             <div>
               <h4>Znane ograniczenia</h4>
               <ul>
-                <li>Schowek sprawdzono z prawdziwym Udostępnianiem ekranu w macOS 13 przez mostek aplikacji i klienta testowego, a nie kopiując i wklejając w oknie aplikacji.</li>
-                <li>Przenosi tylko tekst, przez nieudokumentowane komunikaty schowka Apple; nowszy macOS może je zmienić.</li>
-                <li>Na ekranie nic się nie zmieniło, więc ten wpis nie ma zrzutu ekranu.</li>
+                <li>Rejestrację przez <code>claude mcp add</code> sprawdzono na buildzie dla macOS, gdzie Claude Code pokazał serwer jako połączony. Poziomy, okna zgody, połączenia dla agenta, eksport i synchronizację oraz okno Command sprawdziły testy automatyczne ze skryptowym klientem MCP i testowym serwerem SSH, na macOS i Linuksie. Na Windows nic nie było próbowane z agentem.</li>
+                <li>Połączyć się może tylko lokalny klient, który uruchamia aplikację z <code>mcp</code>; nie ma transportu HTTP. Odczyt i zapis pliku przez MCP przenosi najwyżej 1 MB tekstu na wywołanie; pobieranie i wysyłanie nie mają limitu. Lista procesów wymaga serwera z Linuksem.</li>
+                <li><strong>Allow for this session</strong> ufa nazwie, którą klient MCP sam sobie nadaje.</li>
+                <li>Stop w oknie Command wysyła SIGTERM, którego niektóre serwery SSH nie przekazują; sesja jest wtedy zamykana po 2 sekundach.</li>
+                <li>Zrzuty ekranu pochodzą z wersji testowej w przeglądarce, bez natywnych pasków tytułu, z testowym serwerem SSH. W zakładce MCP polecenie rejestracji pokazuje ścieżkę zainstalowanej aplikacji zamiast tymczasowego folderu wersji testowej.</li>
                 <li>Ograniczenia poprzedniej bety nadal obowiązują.</li>
               </ul>
             </div>
           </div>
-          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.13" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
+          <p class="changelog-release"><a href="https://github.com/JustCodePL/ssh-tunnel-manager/releases/tag/v1.2.0-beta.14" data-umami-event="github-click" data-umami-event-location="changelog" target="_blank" rel="noopener">Wydanie na GitHubie</a></p>
         </article>
             <nav class="changelog-pager" aria-label="Starsze i nowsze wydania">
               <span class="changelog-pager-newer"></span>
-              <a href="../changelog/v1.2.0-beta.12/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.12</span></a>
+              <a href="../changelog/v1.2.0-beta.13/" class="changelog-pager-older"><span class="changelog-pager-label">Poprzednia</span><span class="changelog-pager-version">v1.2.0-beta.13</span></a>
             </nav>
           </div>
         </div>
